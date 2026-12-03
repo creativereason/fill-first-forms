@@ -137,7 +137,7 @@ export function weeksRequested(a: Answers) {
 
 const PAID_LEAVE_STATES = ["CA", "CO", "CT", "DC", "MA", "NJ", "NY", "OR", "RI", "WA"];
 
-/** Judgment calls the wizard raises and leaves to a person. */
+/** Judgment calls the flow raises and leaves to a person. */
 export function flags(a: Answers, today: string): Flag[] {
   const out: Flag[] = [];
   const problem = coverageProblem(a);

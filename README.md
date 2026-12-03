@@ -1,7 +1,16 @@
-# Leave Request Wizard
+# Fill-First Forms
 
-A concept demo of a long, rule-heavy HR request that is asked one plain question
-at a time, using the US Family and Medical Leave Act (FMLA) as the example.
+**What comes after the wizard:** fill in what you can before asking anything.
+
+A concept demo of a long, rule-heavy HR request, using the US Family and Medical
+Leave Act (FMLA) as the example. The pattern in four steps:
+
+1. **Fill in** what a record or a description already says, and label the guesses.
+2. **Ask** only what the person alone knows, one plain question at a time.
+3. **Derive** eligibility checks, paperwork and dates by fixed rules.
+4. **Defer** judgment calls to a person.
+
+The parts aren't new. The demo is about combining them well.
 
 It isn't affiliated with the U.S. Department of Labor or any employer, and it
 isn't legal advice. Use made-up details.
@@ -16,8 +25,8 @@ isn't legal advice. Use made-up details.
 - **One pane** holds the guided flow, with a Back button, while the form underneath fills in. **Skip to the form** at any point; both views edit the same answers.
 - **Eligibility tests, forms and deadlines** worked out by fixed rules, each
   citing 29 CFR Part 825.
-- **An HR view** where a person confirms and decides. The wizard never approves
-  or denies leave.
+- **An HR view** where a person confirms and decides. The software never
+  approves or denies leave.
 
 Everything runs in the browser, except the optional assistant, which is one
 server function.
@@ -75,7 +84,7 @@ firewall rate limit; the limit in `server/assist.ts` is per server instance only
 | `src/lib/explain.ts` | Each question put another way |
 | `src/lib/intake.ts` | Answers, where each came from, progress, the next question |
 | `src/components/` | The one-at-a-time view, the form, the outcome panel |
-| `src/pages/` | Request, HR review, How it works |
+| `src/pages/` | Request, HR review, How it works, Why does this exist? |
 
 ## Limits
 

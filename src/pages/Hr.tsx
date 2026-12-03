@@ -32,7 +32,7 @@ export function Hr() {
     <div className="pt-12">
       <p className="eyebrow">The other side of the request</p>
       <h1 className="title mt-3">HR review</h1>
-      <p className="text-muted-foreground mt-3 max-w-2xl">The wizard sorts and calculates. A reviewer confirms eligibility, sends the notices and designates the leave. Sample people are invented.</p>
+      <p className="text-muted-foreground mt-3 max-w-2xl">The rules sort and calculate. A reviewer confirms eligibility, sends the notices and designates the leave. Sample people are invented.</p>
 
       <ul className="mt-8 grid gap-3 sm:grid-cols-3">
         {list.map((x) => (

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Conversation, type Chat } from "../components/Conversation";
-import { FormWizard, REVIEW } from "../components/FormWizard";
+import { FullForm, REVIEW } from "../components/FullForm";
 import { EMPTY, progress, withRecord, withoutRecord, type Intake } from "../lib/intake";
 import type { Assistant } from "../lib/useAssistant";
 import { submit } from "../lib/store";
@@ -95,7 +95,7 @@ export function Request({ assistant }: { assistant: Assistant | null }) {
       <section className="pt-8 pb-6">
         <p className="eyebrow">Concept demo · Family and Medical Leave Act</p>
         <h1 className="mt-2 text-[clamp(28px,4vw,38px)] leading-[1.15] font-semibold tracking-tight">Ask for leave without learning the law first.</h1>
-        <p className="text-muted-foreground mt-3 max-w-2xl leading-relaxed">The wizard fills in what it can, asks the rest one question at a time, and shows which forms and deadlines follow.</p>
+        <p className="text-muted-foreground mt-3 max-w-2xl leading-relaxed">It fills in what it can, asks the rest one question at a time, and shows which forms and deadlines follow.</p>
       </section>
 
       <Conversation
@@ -122,7 +122,7 @@ export function Request({ assistant }: { assistant: Assistant | null }) {
           </div>
           <button type="button" className="link text-sm" onClick={backToQuestions}>↑ Back to the questions</button>
         </div>
-        <FormWizard key={run} intake={intake} filled={filled} onChange={setIntake} step={step} onStep={setStep} onSend={() => { const id = submit(intake.answers); setDraft(fresh()); setRun((n) => n + 1); setSent(id); window.scrollTo({ top: 0 }); }} />
+        <FullForm key={run} intake={intake} filled={filled} onChange={setIntake} step={step} onStep={setStep} onSend={() => { const id = submit(intake.answers); setDraft(fresh()); setRun((n) => n + 1); setSent(id); window.scrollTo({ top: 0 }); }} />
       </section>
     </>
   );

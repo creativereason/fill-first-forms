@@ -8,7 +8,7 @@ import { SourceTag } from "./SourceTag";
 export const REVIEW = SECTIONS.length;
 
 /** The whole request as a stepped form, over the same answers as the questions above. */
-export function FormWizard({ intake, filled, onChange, step, onStep, onSend }: { intake: Intake; filled: string[]; onChange: (i: Intake) => void; step: number; onStep: (n: number) => void; onSend: () => void }) {
+export function FullForm({ intake, filled, onChange, step, onStep, onSend }: { intake: Intake; filled: string[]; onChange: (i: Intake) => void; step: number; onStep: (n: number) => void; onSend: () => void }) {
   const list = applicable(intake.answers);
   const section = SECTIONS[step];
   const fields = section ? list.filter((q) => q.section === section.id) : [];

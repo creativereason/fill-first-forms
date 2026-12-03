@@ -3,10 +3,10 @@ import { SECTIONS } from "../lib/types";
 import type { Assistant } from "../lib/useAssistant";
 
 const PRINCIPLES = [
-  ["Ask", "Only what the person alone knows, in their words."],
   ["Fill in", "What a record holds or a description says. Guesses are labelled and must be checked."],
+  ["Ask", "Only what the person alone knows, in their words."],
   ["Derive", "Eligibility tests, forms and dates follow from the answers by fixed rules."],
-  ["Defer", "Anything that takes judgment is raised for a person. The wizard never approves or denies."],
+  ["Defer", "Anything that takes judgment is raised for a person. Software never approves or denies."],
 ];
 
 function path(reason: string) {
@@ -16,9 +16,9 @@ function path(reason: string) {
 export function How({ assistant }: { assistant: Assistant | null }) {
   return (
     <div className="pt-12">
-      <p className="eyebrow">The logic</p>
-      <h1 className="title mt-3">A wizard, not a chatbot</h1>
-      <p className="text-muted-foreground mt-3 max-w-2xl">Questions arrive one at a time like a conversation, but the model underneath is a form: a fixed list of {QUESTIONS.length} possible questions, each with a condition for when it applies.</p>
+      <p className="eyebrow">Fill-First Forms: the logic</p>
+      <h1 className="title mt-3">Beyond the wizard</h1>
+      <p className="text-muted-foreground mt-3 max-w-2xl">Fill in what you can before asking anything. The questions that remain arrive one at a time like a conversation, but the model underneath is a form: a fixed list of {QUESTIONS.length} possible questions, each with a condition for when it applies.</p>
       <p className="text-muted-foreground mt-3 max-w-2xl">A language model can sit on top: it reads messy descriptions, explains questions and suggests answers, which are checked against the same list. It never decides eligibility. {assistant ? `Here it is on, using ${assistant.provider}.` : "Here it is off, and built-in pattern rules read what you type."}</p>
 
       <ol className="mt-8 grid gap-4 sm:grid-cols-2">
