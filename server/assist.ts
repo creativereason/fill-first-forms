@@ -32,11 +32,22 @@ export function settings(env: Env) {
   return { id, name: p.name, model };
 }
 
+/**
+ * Some local models (Qwen on oMLX among them) think out loud by default, which
+ * wraps the structured reply in prose and adds a long wait. Ask them not to.
+ * Servers that don't know the setting ignore it.
+ */
+const noThinking: typeof fetch = (input, init) => {
+  if (typeof init?.body !== "string") return fetch(input, init);
+  const body = { ...JSON.parse(init.body), chat_template_kwargs: { enable_thinking: false } };
+  return fetch(input, { ...init, body: JSON.stringify(body) });
+};
+
 function languageModel(env: Env, s: NonNullable<ReturnType<typeof settings>>): LanguageModel {
   if (s.id === "openai") return createOpenAI({ apiKey: env.OPENAI_API_KEY })(s.model);
   if (s.id === "xai") return createXai({ apiKey: env.XAI_API_KEY })(s.model);
   // Any server that speaks the OpenAI chat API: oMLX, Ollama, LM Studio and the like.
-  if (s.id === "local") return createOpenAI({ name: "local", baseURL: env.LOCAL_BASE_URL, apiKey: env.LOCAL_API_KEY || "none" }).chat(s.model);
+  if (s.id === "local") return createOpenAI({ name: "local", baseURL: env.LOCAL_BASE_URL, apiKey: env.LOCAL_API_KEY || "none", fetch: noThinking }).chat(s.model);
   return createAnthropic({ apiKey: env.ANTHROPIC_API_KEY, baseURL: env.ANTHROPIC_BASE_URL || undefined })(s.model);
 }
 
@@ -81,7 +92,7 @@ const Body = z.object({
   today: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
 });
 
-export async function respond(body: AssistRequest, model: LanguageModel, providerOptions?: ProviderOptions): Promise<AssistReply> {
+export async function respond(body: AssistRequest, model: LanguageModel, providerOptions?: ProviderOptions, timeout = 30_000): Promise<AssistReply> {
   const context = JSON.stringify({
     today: body.today,
     questionOnScreen: body.current && question(body.current) ? body.current : null,
@@ -98,7 +109,7 @@ export async function respond(body: AssistRequest, model: LanguageModel, provide
     output: Output.object({ schema: SCHEMA }),
     maxOutputTokens: 4000,
     maxRetries: 1,
-    abortSignal: AbortSignal.timeout(30_000),
+    abortSignal: AbortSignal.timeout(timeout),
     providerOptions,
   });
   return {
@@ -146,7 +157,8 @@ export async function handle(request: Request, env: Env, override?: LanguageMode
 
   try {
     const options: ProviderOptions = s.id === "anthropic" && s.model === PROVIDERS.anthropic.model ? { anthropic: { effort: "low" } } : s.id === "local" ? { openai: { strictJsonSchema: false } } : undefined;
-    return json(await respond(body, override ?? languageModel(env, s), options));
+    // A large model on a desktop can take minutes on its first reply.
+    return json(await respond(body, override ?? languageModel(env, s), options, s.id === "local" ? 180_000 : 30_000));
   } catch (error) {
     // The message may hold health details, so only the kind of failure is logged.
     console.error("assist failed:", error instanceof Error ? error.name : "unknown");
