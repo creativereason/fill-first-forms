@@ -17,9 +17,6 @@ importers:
       '@ai-sdk/xai':
         specifier: ^5.0.54
         version: 5.0.54(zod@4.6.7)
-      '@fontsource-variable/inter':
-        specifier: ^5.3.0
-        version: 5.3.0
       ai:
         specifier: ^7.0.187
         version: 7.0.187(zod@4.6.7)
@@ -96,9 +93,6 @@ packages:
     engines: {node: '>=22'}
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
-
-  '@fontsource-variable/inter@5.3.0':
-    resolution: {integrity: sha512-OupL48va4JNofb97w6NYeF9S7W/kHNKM0Er8Dem5nqi4jeOLrVJDoE8tZEpnMJmtkvNbB1EIPPwHcdkF6b1oUA==}
 
   '@jridgewell/gen-mapping@0.3.13':
     resolution: {integrity: sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA==}
@@ -843,8 +837,6 @@ snapshots:
       '@ai-sdk/provider': 4.0.40
       '@ai-sdk/provider-utils': 5.0.87(zod@4.6.7)
       zod: 4.6.7
-
-  '@fontsource-variable/inter@5.3.0': {}
 
   '@jridgewell/gen-mapping@0.3.13':
     dependencies:

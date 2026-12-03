@@ -34,8 +34,7 @@ export function App() {
       </a>
       <header className="bg-background border-b">
         <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-4 px-5 py-5">
-          <a href="#/" className="flex items-center gap-2.5 text-sm">
-            <span className="bg-primary size-2.5 rounded-full" aria-hidden />
+          <a href="#/" className="text-sm font-semibold">
             Leave Request Wizard
           </a>
           <nav aria-label="Main" className="flex flex-wrap gap-5 text-sm">
