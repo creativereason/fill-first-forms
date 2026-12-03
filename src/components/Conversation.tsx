@@ -9,7 +9,7 @@ import type { Question } from "../lib/types";
 import { isAgreement, readReply, readText } from "../lib/reply";
 import { todayIso } from "../lib/dates";
 import { AnswerOne } from "./Control";
-import { RecordOffer, RecordPicker } from "./RecordCheck";
+import { RecordPicker } from "./RecordCheck";
 import { SourceTag } from "./SourceTag";
 
 export type Entry = { kind: "answer"; id: string } | { kind: "said"; text: string; filled: string[]; asked?: string; reply?: string };
@@ -20,8 +20,10 @@ export interface Chat {
   thread: Entry[];
   /** Questions already put to the person, so Back can return to them. */
   trail: string[];
-  /** Where the person is with the imported record: offered it, ticking answers, or past that. */
-  record: "offer" | "pick" | "done";
+  /** False on a first visit, until the person says what's going on or asks for the questions. */
+  started: boolean;
+  /** Checking the imported record is optional: not looked at, ticking answers, or looked over. */
+  record: "unchecked" | "pick" | "checked";
   /** Record answers ticked for a change. Once past the picker, they are asked in this order. */
   queue: string[];
 }
@@ -91,7 +93,7 @@ export function Conversation({
   onReview: () => void;
   onStartOver: () => void;
 }) {
-  const { intake, thread, trail, record, queue } = chat;
+  const { intake, thread, trail, started, record, queue } = chat;
   const [editing, setEditing] = useState<string | null>(null);
   const [collapsed, setCollapsed] = useState(false);
   const [text, setText] = useState("");
@@ -101,7 +103,7 @@ export function Conversation({
   const list = applicable(intake.answers);
   const questionFor = (c: Chat, edit: string | null) => {
     const qs = applicable(c.intake.answers);
-    return qs.find((q) => q.id === edit) ?? (c.record === "done" ? qs.find((q) => q.id === c.queue[0]) : undefined) ?? nextQuestion(c.intake);
+    return qs.find((q) => q.id === edit) ?? (c.record === "checked" ? qs.find((q) => q.id === c.queue[0]) : undefined) ?? nextQuestion(c.intake);
   };
   const current = questionFor(chat, editing);
   const p = progress(intake);
@@ -109,11 +111,11 @@ export function Conversation({
   const canGoBack = trail.some((id) => id !== current?.id && list.some((q) => q.id === id));
 
   const fromRecord = list.filter((q) => intake.sources[q.id] === "record");
-  // The offer stands until it's answered, unless the person has gone to change something else.
-  const checking = guided && !editing && record !== "done" && fromRecord.length > 0 ? record : null;
-  const picking = checking === "pick";
+  const picking = guided && !editing && record === "pick" && fromRecord.length > 0;
   // How far through the ticked answers: counted from the ones still waiting.
-  const walking = !editing && record === "done" && current !== undefined && queue[0] === current.id;
+  const walking = !editing && record === "checked" && current !== undefined && queue[0] === current.id;
+  // Nothing is asked until the person has had their say, or asked to be asked.
+  const opening = guided && !started && !editing && !picking && !walking;
   const [walkSize, setWalkSize] = useState(queue.length);
   const given = thread.flatMap((e) => (e.kind === "answer" ? [e.id] : []));
   const heard = thread.flatMap((e) => (e.kind === "said" ? e.filled : []));
@@ -128,7 +130,7 @@ export function Conversation({
 
   useEffect(() => {
     const el = history.current;
-    if (el) el.scrollTop = thread.length || typed.length ? el.scrollHeight : 0;
+    if (el) el.scrollTop = thread.length || typed.length || waiting ? el.scrollHeight : 0;
   }, [thread, typed.length, collapsed, waiting]);
 
   useEffect(() => {
@@ -159,6 +161,9 @@ export function Conversation({
     turn({ ...chat, intake: next, trail: [...trail, q.id], queue: without(q.id) }, null);
   }
 
+  const begin = () => turn({ ...chat, started: true }, null);
+  const checkRecord = () => turn({ ...chat, record: "pick", queue: [] }, null);
+
   function back() {
     const rest = [...trail];
     let id = rest.pop();
@@ -179,7 +184,7 @@ export function Conversation({
   function byRules(base: Chat, words: string, asking: Question | undefined, note?: string) {
     const result = applyDescription(base.intake, words);
     const reply = note && `${note} ${result.filled.length ? `I filled in ${result.filled.length} using the built-in rules.` : "The questions still work as usual."}`;
-    return { ...base, intake: result.intake, thread: said(base, { text: words, filled: result.filled, asked: asking?.label, reply }) };
+    return { ...base, started: true, intake: result.intake, thread: said(base, { text: words, filled: result.filled, asked: asking?.label, reply }) };
   }
 
   async function byModel(words: string, asking: Question | undefined) {
@@ -190,7 +195,7 @@ export function Conversation({
       const out = await askAssistant({ message: words.slice(0, MAX_MESSAGE), current: asking?.id, answers: shareable(intake.answers), history, today: todayIso() }, request.current.signal);
       const now = latest.current;
       const result = applySuggestions(now.chat.intake, out.answers);
-      const next: Chat = { ...now.chat, intake: result.intake, thread: said(now.chat, { text: words, filled: result.filled, reply: out.reply }), queue: now.chat.queue.filter((id) => !result.filled.includes(id)) };
+      const next: Chat = { ...now.chat, started: true, intake: result.intake, thread: said(now.chat, { text: words, filled: result.filled, reply: out.reply }), queue: now.chat.queue.filter((id) => !result.filled.includes(id)) };
       const suggested = applicable(next.intake.answers).find((q) => q.id === out.next && !isSettled(next.intake, q));
       // Stay put if they were only asking about the question; move on, or where the model points, if it filled something.
       now.turn(next, result.filled.length ? (suggested?.id ?? null) : (now.editing ?? asking?.id ?? null));
@@ -206,7 +211,7 @@ export function Conversation({
   function startWalk() {
     const ticked = fromRecord.map((q) => q.id).filter((id) => queue.includes(id));
     setWalkSize(ticked.length);
-    turn({ ...chat, record: "done", queue: ticked }, null);
+    turn({ ...chat, record: "checked", queue: ticked }, null);
   }
 
   /** The box takes either an answer to the question on screen, or a description that may fill several. */
@@ -214,11 +219,9 @@ export function Conversation({
     const words = value.trim();
     if (!words || waiting) return;
     setText("");
-    if (checking === "offer") {
-      if (isAgreement(words) || /^continue[.!]*$/i.test(words)) return turn({ ...chat, record: "done", queue: [] }, null);
-      if (/^(check|change|review|confirm)\b.{0,20}$/i.test(words)) return turn({ ...chat, record: "pick" }, null);
-    }
-    const asking = guided && !checking ? current : undefined;
+    if (opening && (isAgreement(words) || /^(continue|start|(just )?ask me( questions)?)[.!]*$/i.test(words))) return begin();
+    if ((opening || !current) && fromRecord.length && /^(check|change|confirm)( (them|my record|record answers))?[.!]*$/i.test(words)) return checkRecord();
+    const asking = guided && !opening && !picking ? current : undefined;
     const help = isHelpRequest(words);
     if (asking && !help) {
       const agreed = intake.sources[asking.id] === "assumed" && isAgreement(words) && !asking.options?.some((o) => o.value === "yes");
@@ -251,7 +254,7 @@ export function Conversation({
             {p.toConfirm > 0 && <span className="ml-2 text-amber-800">· {p.toConfirm} to check</span>}
           </p>
           <div className="flex gap-4 text-[13px]">
-            <button type="button" className="link" onClick={() => onSkipToForm(checking ? list[0] : current)}>Skip to the form ↓</button>
+            <button type="button" className="link" onClick={() => onSkipToForm(current)}>Skip to the form ↓</button>
             <button type="button" className="text-muted-foreground hover:text-foreground cursor-pointer" onClick={onStartOver}>Start over</button>
             <button type="button" aria-expanded={!collapsed} className="text-muted-foreground hover:text-foreground cursor-pointer" onClick={() => setCollapsed(!collapsed)}>{collapsed ? "Expand" : "Collapse"}</button>
           </div>
@@ -265,17 +268,18 @@ export function Conversation({
       {!collapsed && (
         <>
           <div ref={history} data-history hidden={picking} className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5">
-            <p className="text-muted-foreground text-sm">Answer one question at a time, or type in the box below: a reply to the question, or what’s going on in your own words. Either way the form underneath fills in.</p>
-            {record === "done" && fromRecord.length > 0 && (
-              <p className="text-sm">
-                Using {fromRecord.length} answers from your employee record. <button type="button" className="link text-[13px]" onClick={() => turn({ ...chat, record: "pick", queue: [] }, null)}>Check them</button>
-              </p>
-            )}
-            {thread.length === 0 && (
+            {opening && thread.length === 0 && !waiting ? (
               <div className="flex flex-col items-start gap-2">
-                <p className="text-muted-foreground text-[13px]">For example:</p>
-                {EXAMPLES.map((ex) => <button key={ex} type="button" className="pill !text-[13px]" onClick={() => setText(ex)}>{ex}</button>)}
+                <h2 className="text-xl leading-snug font-semibold">What’s going on?</h2>
+                <p className="text-muted-foreground mb-1 text-sm">Say it in your own words in the box below, or try an example. I’ll fill in what I can, then ask about the rest.</p>
+                {EXAMPLES.map((ex) => <button key={ex} type="button" className="pill !text-[13px]" onClick={() => send(ex)}>{ex}</button>)}
               </div>
+            ) : (
+              started && record !== "pick" && fromRecord.length > 0 && (
+                <p className="text-muted-foreground text-[13px]">
+                  Using {fromRecord.length} answers from your employee record. <button type="button" className="link" onClick={checkRecord}>Check them</button>
+                </p>
+              )
             )}
             <ol className="space-y-4">
               {thread.map((e, i) => {
@@ -308,10 +312,17 @@ export function Conversation({
               <p className="text-muted-foreground text-sm">
                 Guided questions are off. Use the form below, or type here. <button type="button" className="link" onClick={() => { acted.current = true; onGuided(); }}>Back to guided questions</button>
               </p>
-            ) : checking === "offer" ? (
-              <RecordOffer count={fromRecord.length} onContinue={() => turn({ ...chat, record: "done", queue: [] }, null)} onCheck={() => turn({ ...chat, record: "pick" }, null)} />
             ) : picking ? (
-              <RecordPicker qs={fromRecord} intake={intake} picked={queue} onPick={(ids) => onTurn({ ...chat, queue: ids }, current)} onBack={() => turn({ ...chat, record: "offer" }, null)} onDone={startWalk} />
+              <RecordPicker qs={fromRecord} intake={intake} picked={queue} onPick={(ids) => onTurn({ ...chat, queue: ids }, current)} onBack={() => turn({ ...chat, record: "unchecked", queue: [] }, null)} onDone={startWalk} />
+            ) : opening ? (
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <button type="button" className="btn-ghost" disabled={Boolean(waiting)} onClick={begin}>Just ask me questions</button>
+                {fromRecord.length > 0 && (
+                  <p className="text-muted-foreground text-[13px]">
+                    {fromRecord.length} answers are already filled in from your employee record. <button type="button" className="link" disabled={Boolean(waiting)} onClick={checkRecord}>Check them</button>
+                  </p>
+                )}
+              </div>
             ) : current ? (
               <>
                 <p className="eyebrow">{walking ? `Your record · change ${walkSize - queue.length + 1} of ${walkSize}` : `Question ${list.indexOf(current) + 1} of ${p.estimate ? "about " : ""}${p.total}`}</p>
@@ -342,9 +353,13 @@ export function Conversation({
               <>
                 <h2 className="text-xl font-semibold">{skipped ? `That’s the end. You skipped ${skipped}.` : "That’s every question."}</h2>
                 <p className="text-muted-foreground mt-1 text-sm">Check what you told us and what happens next.</p>
+                {record === "unchecked" && fromRecord.length > 0 && (
+                  <p className="mt-2 text-sm">I also used {fromRecord.length} answers from your employee record. Checking them is optional.</p>
+                )}
                 <div className="mt-3 flex flex-wrap gap-3">
                   <button type="button" className="btn-ghost" disabled={!canGoBack} onClick={back}>← Back</button>
                   <button type="button" className="btn-primary" onClick={onReview}>Review and send ↓</button>
+                  {record === "unchecked" && fromRecord.length > 0 && <button type="button" className="btn-ghost" onClick={checkRecord}>Check record answers</button>}
                   {skipped > 0 && <button type="button" className="btn-ghost" onClick={() => turn({ ...chat, intake: { ...intake, skipped: [] } }, null)}>Go back to skipped</button>}
                 </div>
               </>
@@ -360,7 +375,7 @@ export function Conversation({
               onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(text); } }}
               maxLength={MAX_MESSAGE}
-              placeholder={assistant ? "Answer, describe it, or ask a question" : guided && current && !checking ? "Type an answer, or describe it" : "Describe it in your own words"}
+              placeholder={opening ? "Describe it in your own words" : assistant ? "Answer, describe it, or ask a question" : guided && current ? "Type an answer, or describe it" : "Describe it in your own words"}
             />
             <button type="submit" className="btn-primary" disabled={!text.trim() || Boolean(waiting)}>Send</button>
           </form>

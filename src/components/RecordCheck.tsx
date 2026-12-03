@@ -2,20 +2,6 @@ import { display } from "../lib/questions";
 import type { Intake } from "../lib/intake";
 import type { Question } from "../lib/types";
 
-/** The first thing the pane says when answers were imported: carry on, or look them over. */
-export function RecordOffer({ count, onContinue, onCheck }: { count: number; onContinue: () => void; onCheck: () => void }) {
-  return (
-    <>
-      <h2 className="text-xl leading-snug font-semibold">I’ve imported {count} answers from your employee record.</h2>
-      <p className="text-muted-foreground mt-1 text-sm">Would you like to continue, or check them first?</p>
-      <div className="mt-4 flex flex-wrap gap-3">
-        <button type="button" className="btn-primary" onClick={onContinue}>Continue</button>
-        <button type="button" className="btn-ghost" onClick={onCheck}>Check them first</button>
-      </div>
-    </>
-  );
-}
-
 /** Tick whatever is wrong; each ticked answer is then asked again, one at a time. */
 export function RecordPicker({ qs, intake, picked, onPick, onBack, onDone }: { qs: Question[]; intake: Intake; picked: string[]; onPick: (ids: string[]) => void; onBack: () => void; onDone: () => void }) {
   return (
