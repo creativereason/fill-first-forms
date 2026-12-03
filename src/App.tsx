@@ -2,12 +2,14 @@ import { useEffect, useState } from "react";
 import { Hr } from "./pages/Hr";
 import { How } from "./pages/How";
 import { Request } from "./pages/Request";
+import { Why } from "./pages/Why";
 import { useAssistant } from "./lib/useAssistant";
 
 const PAGES = [
   { hash: "#/", label: "Request leave" },
   { hash: "#/hr", label: "HR review" },
   { hash: "#/how", label: "How it works" },
+  { hash: "#/why", label: "Why does this exist?" },
 ];
 
 function useHash() {
@@ -47,7 +49,7 @@ export function App() {
         </div>
       </header>
       <main id="main" tabIndex={-1} className="mx-auto max-w-4xl px-5 outline-none">
-        {page === "#/hr" ? <Hr /> : page === "#/how" ? <How assistant={assistant} /> : <Request assistant={assistant} />}
+        {page === "#/hr" ? <Hr /> : page === "#/why" ? <Why /> : page === "#/how" ? <How assistant={assistant} /> : <Request assistant={assistant} />}
       </main>
       <footer className="border-border text-muted-foreground mt-20 border-t">
         <div className="mx-auto max-w-4xl space-y-2 px-5 py-8 text-[13px] leading-relaxed">
