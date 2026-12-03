@@ -5,7 +5,7 @@
 import { createAnthropic } from "@ai-sdk/anthropic";
 import { createOpenAI } from "@ai-sdk/openai";
 import { createXai } from "@ai-sdk/xai";
-import { generateText, Output, type LanguageModel } from "ai";
+import { extractJsonMiddleware, generateText, Output, wrapLanguageModel, type LanguageModel } from "ai";
 
 type ProviderOptions = Parameters<typeof generateText>[0]["providerOptions"];
 import { z } from "zod";
@@ -47,7 +47,11 @@ function languageModel(env: Env, s: NonNullable<ReturnType<typeof settings>>): L
   if (s.id === "openai") return createOpenAI({ apiKey: env.OPENAI_API_KEY })(s.model);
   if (s.id === "xai") return createXai({ apiKey: env.XAI_API_KEY })(s.model);
   // Any server that speaks the OpenAI chat API: oMLX, Ollama, LM Studio and the like.
-  if (s.id === "local") return createOpenAI({ name: "local", baseURL: env.LOCAL_BASE_URL, apiKey: env.LOCAL_API_KEY || "none", fetch: noThinking }).chat(s.model);
+  if (s.id === "local") {
+    const local = createOpenAI({ name: "local", baseURL: env.LOCAL_BASE_URL, apiKey: env.LOCAL_API_KEY || "none", fetch: noThinking }).chat(s.model);
+    // Local servers often don't enforce a schema, and wrap the JSON in a code fence.
+    return wrapLanguageModel({ model: local, middleware: extractJsonMiddleware() });
+  }
   return createAnthropic({ apiKey: env.ANTHROPIC_API_KEY, baseURL: env.ANTHROPIC_BASE_URL || undefined })(s.model);
 }
 
@@ -92,7 +96,13 @@ const Body = z.object({
   today: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
 });
 
-export async function respond(body: AssistRequest, model: LanguageModel, providerOptions?: ProviderOptions, timeout = 30_000): Promise<AssistReply> {
+/** For models that are never shown the schema by their server. */
+const SHAPE = `
+
+Reply with only a JSON object, no other text, shaped like this:
+{"reply": "text", "answers": [{"id": "question id", "value": "text", "certainty": "said or assumed"}], "askNext": "question id or empty"}`;
+
+export async function respond(body: AssistRequest, model: LanguageModel, providerOptions?: ProviderOptions, timeout = 30_000, extra = ""): Promise<AssistReply> {
   const context = JSON.stringify({
     today: body.today,
     questionOnScreen: body.current && question(body.current) ? body.current : null,
@@ -101,7 +111,7 @@ export async function respond(body: AssistRequest, model: LanguageModel, provide
   });
   const { output } = await generateText({
     model,
-    instructions: INSTRUCTIONS,
+    instructions: INSTRUCTIONS + extra,
     messages: [
       ...body.history.flatMap((h) => [{ role: "user" as const, content: h.said }, { role: "assistant" as const, content: h.reply }]),
       { role: "user" as const, content: `Context: ${context}\n\nTheir message: ${body.message}` },
@@ -158,7 +168,7 @@ export async function handle(request: Request, env: Env, override?: LanguageMode
   try {
     const options: ProviderOptions = s.id === "anthropic" && s.model === PROVIDERS.anthropic.model ? { anthropic: { effort: "low" } } : s.id === "local" ? { openai: { strictJsonSchema: false } } : undefined;
     // A large model on a desktop can take minutes on its first reply.
-    return json(await respond(body, override ?? languageModel(env, s), options, s.id === "local" ? 180_000 : 30_000));
+    return json(await respond(body, override ?? languageModel(env, s), options, s.id === "local" ? 180_000 : 30_000, s.id === "local" ? SHAPE : ""));
   } catch (error) {
     // The message may hold health details, so only the kind of failure is logged.
     console.error("assist failed:", error instanceof Error ? error.name : "unknown");
