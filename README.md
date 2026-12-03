@@ -9,7 +9,7 @@ isn't legal advice. Use made-up details.
 ## What it shows
 
 - **Questions already answered.** A sample employee record and a plain-language
-  description fill in what they can. Those aren't asked again.
+  description fill in what they can. Those aren't asked again. Imported record answers can be accepted in one step, or ticked and revisited one at a time.
 - **One question at a time**, with a running "17 of 32 questions answered".
 - **One box, two uses.** A typed reply answers the question on screen; anything else is read as a description that may fill several.
 - **Guesses are labelled** and must be checked before sending.

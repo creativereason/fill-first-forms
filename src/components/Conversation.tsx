@@ -5,6 +5,7 @@ import type { Question } from "../lib/types";
 import { isAgreement, readReply, readText } from "../lib/reply";
 import { todayIso } from "../lib/dates";
 import { AnswerOne } from "./Control";
+import { RecordOffer, RecordPicker } from "./RecordCheck";
 import { SourceTag } from "./SourceTag";
 
 export type Entry = { kind: "answer"; id: string } | { kind: "said"; text: string; filled: string[]; asked?: string };
@@ -15,6 +16,10 @@ export interface Chat {
   thread: Entry[];
   /** Questions already put to the person, so Back can return to them. */
   trail: string[];
+  /** Where the person is with the imported record: offered it, ticking answers, or past that. */
+  record: "offer" | "pick" | "done";
+  /** Record answers ticked for a change. Once past the picker, they are asked in this order. */
+  queue: string[];
 }
 
 const EXAMPLES = [
@@ -79,19 +84,28 @@ export function Conversation({
   onReview: () => void;
   onStartOver: () => void;
 }) {
-  const { intake, thread, trail } = chat;
+  const { intake, thread, trail, record, queue } = chat;
   const [editing, setEditing] = useState<string | null>(null);
   const [collapsed, setCollapsed] = useState(false);
-  const [recordOpen, setRecordOpen] = useState(false);
   const [text, setText] = useState("");
 
   const list = applicable(intake.answers);
-  const current = list.find((q) => q.id === editing) ?? nextQuestion(intake);
+  const questionFor = (c: Chat, edit: string | null) => {
+    const qs = applicable(c.intake.answers);
+    return qs.find((q) => q.id === edit) ?? (c.record === "done" ? qs.find((q) => q.id === c.queue[0]) : undefined) ?? nextQuestion(c.intake);
+  };
+  const current = questionFor(chat, editing);
   const p = progress(intake);
   const skipped = list.filter((q) => intake.skipped.includes(q.id) && !isSettled(intake, q)).length;
   const canGoBack = trail.some((id) => id !== current?.id && list.some((q) => q.id === id));
 
   const fromRecord = list.filter((q) => intake.sources[q.id] === "record");
+  // The offer stands until it's answered, unless the person has gone to change something else.
+  const checking = guided && !editing && record !== "done" && fromRecord.length > 0 ? record : null;
+  const picking = checking === "pick";
+  // How far through the ticked answers: counted from the ones still waiting.
+  const walking = !editing && record === "done" && current !== undefined && queue[0] === current.id;
+  const [walkSize, setWalkSize] = useState(queue.length);
   const given = thread.flatMap((e) => (e.kind === "answer" ? [e.id] : []));
   const heard = thread.flatMap((e) => (e.kind === "said" ? e.filled : []));
   const pick = (ids: string[]) => ids.flatMap((id) => list.find((q) => q.id === id && intake.answers[id]) ?? []);
@@ -120,26 +134,34 @@ export function Conversation({
   function turn(next: Chat, show: string | null) {
     acted.current = true;
     setEditing(show);
-    const shown = applicable(next.intake.answers).find((q) => q.id === show) ?? nextQuestion(next.intake);
-    onTurn(next, shown);
+    onTurn(next, questionFor(next, show));
   }
 
-  const record = (id: string): Entry[] => [...thread.filter((e) => !(e.kind === "answer" && e.id === id)), { kind: "answer", id }];
+  const logged = (id: string): Entry[] => [...thread.filter((e) => !(e.kind === "answer" && e.id === id)), { kind: "answer", id }];
+
+  const without = (id: string) => queue.filter((x) => x !== id);
 
   function answer(q: Question, value: string) {
-    turn({ intake: setAnswer(intake, q.id, value), thread: record(q.id), trail: [...trail, q.id] }, null);
+    turn({ ...chat, intake: setAnswer(intake, q.id, value), thread: logged(q.id), trail: [...trail, q.id], queue: without(q.id) }, null);
   }
 
   function skip(q: Question) {
     const next = isSettled(intake, q) ? intake : { ...intake, skipped: [...intake.skipped.filter((s) => s !== q.id), q.id] };
-    turn({ intake: next, thread, trail: [...trail, q.id] }, null);
+    turn({ ...chat, intake: next, trail: [...trail, q.id], queue: without(q.id) }, null);
   }
 
   function back() {
     const rest = [...trail];
     let id = rest.pop();
     while (id && (id === current?.id || !list.some((q) => q.id === id))) id = rest.pop();
-    if (id) turn({ intake, thread, trail: rest }, id);
+    if (id) turn({ ...chat, trail: rest }, id);
+    else if (walking) turn({ ...chat, record: "pick" }, null);
+  }
+
+  function startWalk() {
+    const ticked = fromRecord.map((q) => q.id).filter((id) => queue.includes(id));
+    setWalkSize(ticked.length);
+    turn({ ...chat, record: "done", queue: ticked }, null);
   }
 
   /** The box takes either an answer to the question on screen, or a description that may fill several. */
@@ -147,7 +169,11 @@ export function Conversation({
     const words = value.trim();
     if (!words) return;
     setText("");
-    const asking = guided ? current : undefined;
+    if (checking === "offer") {
+      if (isAgreement(words) || /^continue[.!]*$/i.test(words)) return turn({ ...chat, record: "done", queue: [] }, null);
+      if (/^(check|change|review|confirm)\b.{0,20}$/i.test(words)) return turn({ ...chat, record: "pick" }, null);
+    }
+    const asking = guided && !checking ? current : undefined;
     if (asking) {
       const agreed = intake.sources[asking.id] === "assumed" && isAgreement(words) && !asking.options?.some((o) => o.value === "yes");
       const direct = agreed ? intake.answers[asking.id] : readReply(asking, words, todayIso());
@@ -156,7 +182,7 @@ export function Conversation({
     const result = applyDescription(intake, words);
     const plain = asking && result.filled.length === 0 ? readText(asking, words) : undefined;
     if (asking && plain !== undefined) return answer(asking, plain);
-    turn({ intake: result.intake, thread: [...thread, { kind: "said", text: words, filled: result.filled, asked: asking?.label }], trail }, null);
+    turn({ ...chat, intake: result.intake, thread: [...thread, { kind: "said", text: words, filled: result.filled, asked: asking?.label }] }, null);
   }
 
   function edit(id: string) {
@@ -177,7 +203,7 @@ export function Conversation({
             {p.toConfirm > 0 && <span className="ml-2 text-amber-800">· {p.toConfirm} to check</span>}
           </p>
           <div className="flex gap-4 text-[13px]">
-            <button type="button" className="link" onClick={() => onSkipToForm(current)}>Skip to the form ↓</button>
+            <button type="button" className="link" onClick={() => onSkipToForm(checking ? list[0] : current)}>Skip to the form ↓</button>
             <button type="button" className="text-muted-foreground hover:text-foreground cursor-pointer" onClick={onStartOver}>Start over</button>
             <button type="button" aria-expanded={!collapsed} className="text-muted-foreground hover:text-foreground cursor-pointer" onClick={() => setCollapsed(!collapsed)}>{collapsed ? "Expand" : "Collapse"}</button>
           </div>
@@ -190,16 +216,12 @@ export function Conversation({
 
       {!collapsed && (
         <>
-          <div ref={history} data-history className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5">
+          <div ref={history} data-history hidden={picking} className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5">
             <p className="text-muted-foreground text-sm">Answer one question at a time, or type in the box below: a reply to the question, or what’s going on in your own words. Either way the form underneath fills in.</p>
-            {fromRecord.length > 0 && (
-              <div className="rounded-xl border border-dashed px-4 py-3">
-                <button type="button" aria-expanded={recordOpen} onClick={() => setRecordOpen(!recordOpen)} className="flex w-full cursor-pointer flex-wrap items-center justify-between gap-2 text-left text-sm">
-                  <span><strong>{fromRecord.length} already answered</strong> from your employee record</span>
-                  <span className="link text-[13px]">{recordOpen ? "Hide" : "Show"}</span>
-                </button>
-                {recordOpen && <div className="mt-2 border-t"><Rows qs={fromRecord} intake={intake} onEdit={edit} /></div>}
-              </div>
+            {record === "done" && fromRecord.length > 0 && (
+              <p className="text-sm">
+                Using {fromRecord.length} answers from your employee record. <button type="button" className="link text-[13px]" onClick={() => turn({ ...chat, record: "pick", queue: [] }, null)}>Check them</button>
+              </p>
             )}
             {thread.length === 0 && (
               <div className="flex flex-col items-start gap-2">
@@ -226,14 +248,18 @@ export function Conversation({
             </ol>
           </div>
 
-          <div ref={dock} data-dock tabIndex={-1} aria-live="polite" className="bg-muted/50 max-h-[62%] shrink-0 overflow-y-auto border-t px-4 py-4 outline-none sm:px-5">
+          <div ref={dock} data-dock tabIndex={-1} aria-live="polite" className={`bg-muted/50 overflow-y-auto border-t px-4 py-4 outline-none sm:px-5 ${picking ? "min-h-0 flex-1" : "max-h-[62%] shrink-0"}`}>
             {!guided ? (
               <p className="text-muted-foreground text-sm">
                 Guided questions are off. Use the form below, or type here. <button type="button" className="link" onClick={() => { acted.current = true; onGuided(); }}>Back to guided questions</button>
               </p>
+            ) : checking === "offer" ? (
+              <RecordOffer count={fromRecord.length} onContinue={() => turn({ ...chat, record: "done", queue: [] }, null)} onCheck={() => turn({ ...chat, record: "pick" }, null)} />
+            ) : picking ? (
+              <RecordPicker qs={fromRecord} intake={intake} picked={queue} onPick={(ids) => onTurn({ ...chat, queue: ids }, current)} onBack={() => turn({ ...chat, record: "offer" }, null)} onDone={startWalk} />
             ) : current ? (
               <>
-                <p className="eyebrow">Question {list.indexOf(current) + 1} of {p.estimate && "about "}{p.total}</p>
+                <p className="eyebrow">{walking ? `Your record · change ${walkSize - queue.length + 1} of ${walkSize}` : `Question ${list.indexOf(current) + 1} of ${p.estimate ? "about " : ""}${p.total}`}</p>
                 <h2 className="mt-1.5 text-xl leading-snug font-semibold">{current.ask}</h2>
                 {current.help && <p className="text-muted-foreground mt-1 text-sm">{current.help}</p>}
                 {guess && (
@@ -247,8 +273,8 @@ export function Conversation({
                   <AnswerOne key={current.id} question={current} initial={intake.answers[current.id] ?? ""} onAnswer={(v) => answer(current, v)} />
                 </div>
                 <div className="text-muted-foreground mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px]">
-                  <button type="button" className="btn-ghost !h-8" disabled={!canGoBack} onClick={back}>← Back</button>
-                  <button type="button" className="link" onClick={() => skip(current)}>{revisiting ? "Continue without changing" : "Skip for now"}</button>
+                  <button type="button" className="btn-ghost !h-8" disabled={!canGoBack && !walking} onClick={back}>← Back</button>
+                  <button type="button" className="link" onClick={() => skip(current)}>{walking ? "Keep as it is" : revisiting ? "Continue without changing" : "Skip for now"}</button>
                   <button type="button" className="link" onClick={() => onSkipToForm(current)}>I’d rather fill in the form</button>
                   {current.cite && <span className="ml-auto">Why we ask: 29 CFR {current.cite}</span>}
                 </div>
@@ -260,13 +286,13 @@ export function Conversation({
                 <div className="mt-3 flex flex-wrap gap-3">
                   <button type="button" className="btn-ghost" disabled={!canGoBack} onClick={back}>← Back</button>
                   <button type="button" className="btn-primary" onClick={onReview}>Review and send ↓</button>
-                  {skipped > 0 && <button type="button" className="btn-ghost" onClick={() => turn({ intake: { ...intake, skipped: [] }, thread, trail }, null)}>Go back to skipped</button>}
+                  {skipped > 0 && <button type="button" className="btn-ghost" onClick={() => turn({ ...chat, intake: { ...intake, skipped: [] } }, null)}>Go back to skipped</button>}
                 </div>
               </>
             )}
           </div>
 
-          <form className="flex items-end gap-2 border-t p-3 sm:px-5" onSubmit={(e) => { e.preventDefault(); send(text); }}>
+          <form hidden={picking} className="flex items-end gap-2 border-t p-3 sm:px-5 [&[hidden]]:hidden" onSubmit={(e) => { e.preventDefault(); send(text); }}>
             <textarea
               aria-label="Type your answer, or say what’s going on"
               rows={2}
@@ -274,7 +300,7 @@ export function Conversation({
               value={text}
               onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(text); } }}
-              placeholder={guided && current ? "Type an answer, or describe it" : "Describe it in your own words"}
+              placeholder={guided && current && !checking ? "Type an answer, or describe it" : "Describe it in your own words"}
             />
             <button type="submit" className="btn-primary" disabled={!text.trim()}>Send</button>
           </form>

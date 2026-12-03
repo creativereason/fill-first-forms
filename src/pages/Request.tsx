@@ -12,7 +12,7 @@ interface Draft extends Chat {
   step: number;
 }
 
-const fresh = (): Draft => ({ intake: withRecord(EMPTY), thread: [], trail: [], useRecord: true, guided: true, step: 0 });
+const fresh = (): Draft => ({ intake: withRecord(EMPTY), thread: [], trail: [], record: "offer", queue: [], useRecord: true, guided: true, step: 0 });
 
 const sectionOf = (q: Question | undefined) => (q ? SECTIONS.findIndex((s) => s.id === q.section) : REVIEW);
 
@@ -108,7 +108,7 @@ export function Request() {
         onStartOver={startOver}
       />
       <label className="text-muted-foreground mt-3 flex items-center gap-2.5 text-[13px]">
-        <input type="checkbox" className="accent-primary size-4" checked={useRecord} onChange={(e) => setDraft((d) => ({ ...d, useRecord: e.target.checked, intake: e.target.checked ? withRecord(d.intake) : withoutRecord(d.intake) }))} />
+        <input type="checkbox" className="accent-primary size-4" checked={useRecord} onChange={(e) => setDraft((d) => ({ ...d, useRecord: e.target.checked, intake: e.target.checked ? withRecord(d.intake) : withoutRecord(d.intake), record: "offer", queue: [] }))} />
         Pretend I’m signed in, and prefill from a made-up employee record
       </label>
 
