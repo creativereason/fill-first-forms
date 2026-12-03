@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Hr } from "./pages/Hr";
 import { How } from "./pages/How";
 import { Request } from "./pages/Request";
+import { useAssistant } from "./lib/useAssistant";
 
 const PAGES = [
   { hash: "#/", label: "Request leave" },
@@ -24,6 +25,7 @@ function useHash() {
 
 export function App() {
   const hash = useHash();
+  const assistant = useAssistant();
   const page = PAGES.find((p) => p.hash === hash)?.hash ?? "#/";
   return (
     <>
@@ -46,7 +48,7 @@ export function App() {
         </div>
       </header>
       <main id="main" tabIndex={-1} className="mx-auto max-w-4xl px-5 outline-none">
-        {page === "#/hr" ? <Hr /> : page === "#/how" ? <How /> : <Request />}
+        {page === "#/hr" ? <Hr /> : page === "#/how" ? <How assistant={assistant} /> : <Request assistant={assistant} />}
       </main>
       <footer className="border-border text-muted-foreground mt-20 border-t">
         <div className="mx-auto max-w-4xl space-y-2 px-5 py-8 text-[13px] leading-relaxed">
@@ -54,7 +56,7 @@ export function App() {
             A concept demo by <a className="link" href="https://creativereason.com">Brian Schwartz</a>. It isn’t affiliated with or endorsed by the U.S. Department of Labor or any employer, and it isn’t legal advice.
           </p>
           <p>
-            Use made-up details. Nothing you type is saved or sent anywhere; reloading the page clears it. Rules summarized from 29 CFR Part 825, checked December 2026; see the <a className="link" href="https://www.dol.gov/agencies/whd/fmla">Department of Labor’s FMLA pages</a>.
+            Use made-up details. {assistant ? `Nothing is saved here, but messages typed to the assistant go to ${assistant.provider}.` : "Nothing you type is saved or sent anywhere."} Reloading the page clears it. Rules summarized from 29 CFR Part 825, checked December 2026; see the <a className="link" href="https://www.dol.gov/agencies/whd/fmla">Department of Labor’s FMLA pages</a>.
           </p>
         </div>
       </footer>

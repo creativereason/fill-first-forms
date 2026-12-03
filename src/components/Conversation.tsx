@@ -1,4 +1,8 @@
 import { useEffect, useRef, useState } from "react";
+import { MAX_MESSAGE, applySuggestions, shareable } from "../lib/assist";
+import { EXPLAIN, isHelpRequest } from "../lib/explain";
+import { extract } from "../lib/extract";
+import { askAssistant, type Assistant } from "../lib/useAssistant";
 import { applicable, display } from "../lib/questions";
 import { applyDescription, isSettled, nextQuestion, progress, setAnswer, type Intake } from "../lib/intake";
 import type { Question } from "../lib/types";
@@ -8,7 +12,7 @@ import { AnswerOne } from "./Control";
 import { RecordOffer, RecordPicker } from "./RecordCheck";
 import { SourceTag } from "./SourceTag";
 
-export type Entry = { kind: "answer"; id: string } | { kind: "said"; text: string; filled: string[]; asked?: string };
+export type Entry = { kind: "answer"; id: string } | { kind: "said"; text: string; filled: string[]; asked?: string; reply?: string };
 
 export interface Chat {
   intake: Intake;
@@ -67,6 +71,7 @@ function Rows({ qs, intake, onEdit }: { qs: Question[]; intake: Intake; onEdit: 
  * the current question stays docked above the box you can type in.
  */
 export function Conversation({
+  assistant,
   chat,
   guided,
   onTurn,
@@ -75,6 +80,8 @@ export function Conversation({
   onReview,
   onStartOver,
 }: {
+  /** Set when a model is configured on the server. */
+  assistant: Assistant | null;
   chat: Chat;
   guided: boolean;
   /** Something happened here. `showing` is the question now on screen, if any. */
@@ -88,6 +95,8 @@ export function Conversation({
   const [editing, setEditing] = useState<string | null>(null);
   const [collapsed, setCollapsed] = useState(false);
   const [text, setText] = useState("");
+  const [waiting, setWaiting] = useState<string | null>(null);
+  const [explaining, setExplaining] = useState<string | null>(null);
 
   const list = applicable(intake.answers);
   const questionFor = (c: Chat, edit: string | null) => {
@@ -120,7 +129,7 @@ export function Conversation({
   useEffect(() => {
     const el = history.current;
     if (el) el.scrollTop = thread.length || typed.length ? el.scrollHeight : 0;
-  }, [thread, typed.length, collapsed]);
+  }, [thread, typed.length, collapsed, waiting]);
 
   useEffect(() => {
     if (dock.current) dock.current.scrollTop = 0;
@@ -158,6 +167,42 @@ export function Conversation({
     else if (walking) turn({ ...chat, record: "pick" }, null);
   }
 
+  // A reply from the model arrives later, so it must land on whatever is true by then.
+  const latest = useRef({ chat, editing, turn });
+  latest.current = { chat, editing, turn };
+  const request = useRef<AbortController | null>(null);
+  useEffect(() => () => request.current?.abort(), []);
+
+  const said = (base: Chat, entry: Omit<Extract<Entry, { kind: "said" }>, "kind">): Entry[] => [...base.thread.filter((e) => !(e.kind === "answer" && entry.filled.includes(e.id))), { kind: "said", ...entry }];
+
+  /** The built-in reading: pattern rules, all in the page. */
+  function byRules(base: Chat, words: string, asking: Question | undefined, note?: string) {
+    const result = applyDescription(base.intake, words);
+    const reply = note && `${note} ${result.filled.length ? `I filled in ${result.filled.length} using the built-in rules.` : "The questions still work as usual."}`;
+    return { ...base, intake: result.intake, thread: said(base, { text: words, filled: result.filled, asked: asking?.label, reply }) };
+  }
+
+  async function byModel(words: string, asking: Question | undefined) {
+    setWaiting(words);
+    request.current = new AbortController();
+    const history = thread.flatMap((e) => (e.kind === "said" && e.reply ? [{ said: e.text, reply: e.reply }] : [])).slice(-4);
+    try {
+      const out = await askAssistant({ message: words.slice(0, MAX_MESSAGE), current: asking?.id, answers: shareable(intake.answers), history, today: todayIso() }, request.current.signal);
+      const now = latest.current;
+      const result = applySuggestions(now.chat.intake, out.answers);
+      const next: Chat = { ...now.chat, intake: result.intake, thread: said(now.chat, { text: words, filled: result.filled, reply: out.reply }), queue: now.chat.queue.filter((id) => !result.filled.includes(id)) };
+      const suggested = applicable(next.intake.answers).find((q) => q.id === out.next && !isSettled(next.intake, q));
+      // Stay put if they were only asking about the question; move on, or where the model points, if it filled something.
+      now.turn(next, result.filled.length ? (suggested?.id ?? null) : (now.editing ?? asking?.id ?? null));
+    } catch (error) {
+      if (request.current.signal.aborted) return;
+      const now = latest.current;
+      now.turn(byRules(now.chat, words, asking, error instanceof Error ? error.message : "The assistant didn’t answer."), now.editing);
+    } finally {
+      setWaiting(null);
+    }
+  }
+
   function startWalk() {
     const ticked = fromRecord.map((q) => q.id).filter((id) => queue.includes(id));
     setWalkSize(ticked.length);
@@ -167,22 +212,25 @@ export function Conversation({
   /** The box takes either an answer to the question on screen, or a description that may fill several. */
   function send(value: string) {
     const words = value.trim();
-    if (!words) return;
+    if (!words || waiting) return;
     setText("");
     if (checking === "offer") {
       if (isAgreement(words) || /^continue[.!]*$/i.test(words)) return turn({ ...chat, record: "done", queue: [] }, null);
       if (/^(check|change|review|confirm)\b.{0,20}$/i.test(words)) return turn({ ...chat, record: "pick" }, null);
     }
     const asking = guided && !checking ? current : undefined;
-    if (asking) {
+    const help = isHelpRequest(words);
+    if (asking && !help) {
       const agreed = intake.sources[asking.id] === "assumed" && isAgreement(words) && !asking.options?.some((o) => o.value === "yes");
       const direct = agreed ? intake.answers[asking.id] : readReply(asking, words, todayIso());
       if (direct !== undefined) return answer(asking, direct);
+      // A name or an email needs no model, and so never leaves the page.
+      const plain = Object.keys(extract(words, todayIso())).length === 0 ? readText(asking, words) : undefined;
+      if (plain !== undefined) return answer(asking, plain);
     }
-    const result = applyDescription(intake, words);
-    const plain = asking && result.filled.length === 0 ? readText(asking, words) : undefined;
-    if (asking && plain !== undefined) return answer(asking, plain);
-    turn({ ...chat, intake: result.intake, thread: [...thread, { kind: "said", text: words, filled: result.filled, asked: asking?.label }] }, null);
+    if (assistant) return void byModel(words, asking);
+    if (asking && help) return turn({ ...chat, thread: said(chat, { text: words, filled: [], reply: EXPLAIN[asking.id] }) }, editing);
+    turn(byRules(chat, words, asking), null);
   }
 
   function edit(id: string) {
@@ -239,12 +287,19 @@ export function Conversation({
                 return (
                   <li key={`s-${i}`} className="space-y-2">
                     <p className="bg-muted ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md border px-3.5 py-2 text-sm">{e.text}</p>
-                    <p className="text-sm">{e.filled.length ? `Filled in ${e.filled.length} from that.` : e.asked ? `I couldn’t read that as an answer for “${e.asked}”. Answer in the panel below, or say more about what’s going on.` : "Nothing in that matched a question. Try naming who needs care and when."}</p>
+                    <p className="text-sm whitespace-pre-line">{e.reply ?? (e.filled.length ? `Filled in ${e.filled.length} from that.` : e.asked ? `I couldn’t read that as an answer for “${e.asked}”. Answer in the panel below, or say more about what’s going on.` : "Nothing in that matched a question. Try naming who needs care and when.")}</p>
+                    {e.reply && e.filled.length > 0 && <p className="text-muted-foreground text-[13px]">Filled in {e.filled.length}:</p>}
                     {qs.length > 0 && <div className="rounded-xl border px-4"><Rows qs={qs} intake={intake} onEdit={edit} /></div>}
                   </li>
                 );
               })}
               {typed.map((q) => <Answered key={`t-${q.id}`} q={q} intake={intake} onEdit={() => edit(q.id)} />)}
+              {waiting && (
+                <li className="space-y-2" aria-live="polite">
+                  <p className="bg-muted ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md border px-3.5 py-2 text-sm">{waiting}</p>
+                  <p className="text-muted-foreground text-sm">Reading that…</p>
+                </li>
+              )}
             </ol>
           </div>
 
@@ -262,6 +317,10 @@ export function Conversation({
                 <p className="eyebrow">{walking ? `Your record · change ${walkSize - queue.length + 1} of ${walkSize}` : `Question ${list.indexOf(current) + 1} of ${p.estimate ? "about " : ""}${p.total}`}</p>
                 <h2 className="mt-1.5 text-xl leading-snug font-semibold">{current.ask}</h2>
                 {current.help && <p className="text-muted-foreground mt-1 text-sm">{current.help}</p>}
+                <button type="button" className="link mt-1.5 text-[13px]" aria-expanded={explaining === current.id} onClick={() => setExplaining(explaining === current.id ? null : current.id)}>
+                  What does this mean?
+                </button>
+                {explaining === current.id && <p className="bg-card mt-2 rounded-lg border px-3 py-2 text-sm">{EXPLAIN[current.id]}</p>}
                 {guess && (
                   <p className="mt-2.5 flex flex-wrap items-center gap-2 text-sm">
                     <SourceTag source="assumed" />
@@ -300,10 +359,16 @@ export function Conversation({
               value={text}
               onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(text); } }}
-              placeholder={guided && current && !checking ? "Type an answer, or describe it" : "Describe it in your own words"}
+              maxLength={MAX_MESSAGE}
+              placeholder={assistant ? "Answer, describe it, or ask a question" : guided && current && !checking ? "Type an answer, or describe it" : "Describe it in your own words"}
             />
-            <button type="submit" className="btn-primary" disabled={!text.trim()}>Send</button>
+            <button type="submit" className="btn-primary" disabled={!text.trim() || Boolean(waiting)}>Send</button>
           </form>
+          {assistant && !picking && (
+            <p className="text-muted-foreground px-4 pb-3 text-xs sm:px-5">
+              AI is on: messages it needs to read, and your leave answers (not your name or contact details), go to {assistant.provider}. Leave out diagnoses.
+            </p>
+          )}
         </>
       )}
     </section>

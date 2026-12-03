@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Conversation, type Chat } from "../components/Conversation";
 import { FormWizard, REVIEW } from "../components/FormWizard";
 import { EMPTY, progress, withRecord, withoutRecord, type Intake } from "../lib/intake";
+import type { Assistant } from "../lib/useAssistant";
 import { submit } from "../lib/store";
 import { SECTIONS, type Question } from "../lib/types";
 
@@ -21,7 +22,7 @@ let held: Draft | undefined;
 
 const go = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
 
-export function Request() {
+export function Request({ assistant }: { assistant: Assistant | null }) {
   const [draft, setDraft] = useState(() => held ?? fresh());
   const [sent, setSent] = useState<string | null>(null);
   const [filled, setFilled] = useState<string[]>([]);
@@ -99,6 +100,7 @@ export function Request() {
 
       <Conversation
         key={run}
+        assistant={assistant}
         chat={draft}
         guided={guided}
         onTurn={turn}

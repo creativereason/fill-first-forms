@@ -1,7 +1,7 @@
-import { addDays, todayIso } from "./dates";
-import { extract } from "./extract";
-import { applicable, question } from "./questions";
-import type { Answers, Question, Source, Sources } from "./types";
+import { addDays, todayIso } from "./dates.js";
+import { extract } from "./extract.js";
+import { applicable, question } from "./questions.js";
+import type { Answers, Question, Source, Sources } from "./types.js";
 
 export interface Intake {
   answers: Answers;

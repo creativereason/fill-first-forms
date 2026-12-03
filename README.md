@@ -19,7 +19,8 @@ isn't legal advice. Use made-up details.
 - **An HR view** where a person confirms and decides. The wizard never approves
   or denies leave.
 
-No language model and no server: everything runs in the browser.
+Everything runs in the browser, except the optional assistant, which is one
+server function.
 
 The look is [shadcn/ui](https://ui.shadcn.com)'s default neutral theme (MIT),
 applied through its color tokens in `src/index.css`.
@@ -33,6 +34,34 @@ pnpm test      # rules, text reading, question counts
 pnpm build     # static site in dist/
 ```
 
+## The assistant (optional)
+
+Without a key the demo uses built-in rules and sends nothing anywhere. To turn
+the assistant on, add your own key:
+
+```bash
+cp .env.example .env.local   # then fill in one key
+pnpm dev
+```
+
+Anthropic (`claude-haiku-5-5`) is the default; `AI_PROVIDER` can be `openai`,
+`xai` or `local` (any OpenAI-compatible server). It reads descriptions, explains
+questions and suggests answers. Suggestions are checked against the question
+list, inferences are labelled for the person to confirm, and fixed rules still
+do all eligibility work.
+
+**What gets sent:** messages the page can't read as a simple answer, plus the
+leave answers so far. Names and contact answers are withheld, but anything typed
+in a message goes with it, and that can include health details.
+
+**Hosting it:** deploy to Vercel and set the key as an environment variable.
+Before sharing the link, set a spending limit with your provider and add a
+firewall rate limit; the limit in `server/assist.ts` is per server instance only.
+
+## License
+
+[MIT](LICENSE)
+
 ## Where things live
 
 | File | What's in it |
@@ -41,6 +70,9 @@ pnpm build     # static site in dist/
 | `src/lib/rules.ts` | Eligibility tests, forms, deadlines, items left to a person |
 | `src/lib/extract.ts` | Reads a description with ordinary pattern rules |
 | `src/lib/reply.ts` | Reads a typed reply as an answer to the current question |
+| `server/assist.ts` | The one place a model is called, with its prompt and limits |
+| `src/lib/assist.ts` | What may be shared with the model, and which suggestions may land |
+| `src/lib/explain.ts` | Each question put another way |
 | `src/lib/intake.ts` | Answers, where each came from, progress, the next question |
 | `src/components/` | The one-at-a-time view, the form, the outcome panel |
 | `src/pages/` | Request, HR review, How it works |

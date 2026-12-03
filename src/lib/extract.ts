@@ -1,5 +1,5 @@
-import { addDays, parse, toIso } from "./dates";
-import type { Answers } from "./types";
+import { addDays, parse, toIso } from "./dates.js";
+import type { Answers } from "./types.js";
 
 /**
  * Reads a plain-language description with ordinary rules. Nothing leaves the

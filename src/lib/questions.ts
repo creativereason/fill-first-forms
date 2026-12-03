@@ -1,5 +1,5 @@
-import { daysBetween, pretty, todayIso } from "./dates";
-import type { Answers, Option, Question } from "./types";
+import { daysBetween, pretty, todayIso } from "./dates.js";
+import type { Answers, Option, Question } from "./types.js";
 
 const YES_NO: Option[] = [
   { value: "yes", label: "Yes" },
@@ -43,10 +43,10 @@ export const QUESTIONS: Question[] = [
 
   // Your job
   { id: "hireDate", section: "eligibility", label: "Hire date", ask: "When did you start working here?", kind: "date", cite: "825.110", onRecord: true },
-  { id: "priorService", section: "eligibility", label: "Worked here before", ask: "Did you work for this employer at an earlier time too?", kind: "choice", options: YES_NO, cite: "825.110", help: "Earlier stretches can count toward the 12 months." },
+  { id: "priorService", section: "eligibility", label: "Worked here before", ask: "Have you worked here before, then left and come back?", kind: "choice", options: YES_NO, cite: "825.110", help: "Time from an earlier job here can count toward the 12 months FMLA requires." },
   { id: "hours12", section: "eligibility", label: "Hours worked, last 12 months", ask: "About how many hours did you work in the last 12 months?", kind: "number", cite: "825.110", help: "Hours actually worked. Paid time off doesn’t count.", onRecord: true },
   { id: "weeklyHours", section: "eligibility", label: "Usual weekly hours", ask: "How many hours is your usual week?", kind: "number", cite: "825.200", onRecord: true },
-  { id: "worksite50", section: "eligibility", label: "50 employees within 75 miles", ask: "Does your employer have at least 50 employees within 75 miles of your worksite?", kind: "choice", options: YES_NO_UNSURE, cite: "825.110", onRecord: true },
+  { id: "worksite50", section: "eligibility", label: "50 employees within 75 miles", ask: "Do 50 or more people work for your employer within 75 miles of where you work?", kind: "choice", options: YES_NO_UNSURE, cite: "825.110", onRecord: true },
   { id: "flightCrew", section: "eligibility", label: "Airline flight crew", ask: "Are you an airline flight crew member?", kind: "choice", options: YES_NO, cite: "825.801", help: "Flight crews have their own hours rule." },
   { id: "usedWeeks", section: "eligibility", label: "FMLA weeks already used", ask: "How many weeks of FMLA leave have you used in the past 12 months?", kind: "number", cite: "825.200", help: "Enter 0 if none. HR confirms this against your employer’s leave year." },
 
@@ -54,7 +54,7 @@ export const QUESTIONS: Question[] = [
   { id: "reason", section: "reason", label: "Reason for leave", ask: "What do you need the time for?", kind: "choice", options: REASONS, cite: "825.112" },
 
   // Own health
-  { id: "canWork", section: "details", label: "Able to do your job", ask: "While this is going on, can you do your job?", kind: "choice", options: [{ value: "no", label: "No, not at all" }, { value: "partly", label: "Only parts of it, or some of the time" }, { value: "yes", label: "Yes, but I need time for treatment" }], cite: "825.112", when: is("own-health") },
+  { id: "canWork", section: "details", label: "Able to do your job", ask: "Can you still do your job while this is going on?", kind: "choice", options: [{ value: "no", label: "No, not at all" }, { value: "partly", label: "Only parts of it, or some of the time" }, { value: "yes", label: "Yes, but I need time for treatment" }], cite: "825.112", when: is("own-health") },
 
   // Family member
   { id: "familyRel", section: "details", label: "Family member", ask: "Who are you caring for?", kind: "choice", options: [{ value: "spouse", label: "My spouse" }, { value: "parent", label: "My parent" }, { value: "raised-me", label: "Someone who raised me as a parent" }, { value: "child", label: "My child" }, { value: "in-law", label: "A parent-in-law" }, { value: "sibling", label: "A brother or sister" }, { value: "grandparent", label: "A grandparent" }], cite: "825.122", when: is("family-health") },
@@ -63,13 +63,13 @@ export const QUESTIONS: Question[] = [
 
   // Shared by own health and family health
   { id: "careType", section: "details", label: "Kind of care involved", ask: "Which of these is closest to what’s happening?", kind: "choice", options: CARE_TYPES, cite: "825.113", help: "No diagnosis needed.", when: is("own-health", "family-health") },
-  { id: "providerSeen", section: "details", label: "Health care provider", ask: "Has a health care provider been involved?", kind: "choice", options: [{ value: "seen", label: "Yes, there’s been a visit" }, { value: "scheduled", label: "A visit is scheduled" }, { value: "not-yet", label: "Not yet" }], cite: "825.115", when: is("own-health", "family-health") },
+  { id: "providerSeen", section: "details", label: "Health care provider", ask: "Has a doctor or other health care provider been involved yet?", kind: "choice", options: [{ value: "seen", label: "Yes, there’s been a visit" }, { value: "scheduled", label: "A visit is scheduled" }, { value: "not-yet", label: "Not yet" }], cite: "825.115", when: is("own-health", "family-health") },
   { id: "workRelated", section: "details", label: "Work-related", ask: "Did this happen because of your work?", kind: "choice", options: YES_NO_UNSURE, cite: "825.207", when: is("own-health") },
 
   // Birth and placement
   { id: "placementType", section: "details", label: "Type of placement", ask: "Is this an adoption or a foster placement?", kind: "choice", options: [{ value: "adoption", label: "Adoption" }, { value: "foster", label: "Foster care" }], cite: "825.121", when: is("placement") },
   { id: "eventDate", section: "details", label: "Birth or placement date", ask: "When is the birth or placement? A due date is fine.", kind: "date", cite: "825.120", when: is("birth", "placement") },
-  { id: "spouseSameEmployer", section: "details", label: "Spouse works here", ask: "Does your spouse work for the same employer?", kind: "choice", options: [...YES_NO, { value: "na", label: "Doesn’t apply" }], cite: "825.120", when: is("birth", "placement") },
+  { id: "spouseSameEmployer", section: "details", label: "Spouse works here", ask: "Does your spouse also work for your employer?", kind: "choice", options: [...YES_NO, { value: "na", label: "Doesn’t apply" }], cite: "825.120", when: is("birth", "placement") },
 
   // Military exigency
   { id: "exRel", section: "details", label: "Military family member", ask: "Who is being deployed?", kind: "choice", options: [{ value: "spouse", label: "My spouse" }, { value: "parent", label: "My parent" }, { value: "child", label: "My son or daughter" }, { value: "other", label: "Someone else" }], cite: "825.126", when: is("exigency") },
@@ -88,13 +88,13 @@ export const QUESTIONS: Question[] = [
   { id: "frequency", section: "timing", label: "How often", ask: "About how often will you need time off?", kind: "choice", options: [{ value: "weekly-1", label: "About a day a week" }, { value: "weekly-2", label: "Two or more days a week" }, { value: "monthly", label: "A few days a month" }, { value: "unpredictable", label: "It’s unpredictable" }], cite: "825.202", when: (a) => a.schedule === "intermittent" },
   { id: "reducedHours", section: "timing", label: "Hours a week you can work", ask: "How many hours a week will you be able to work?", kind: "number", cite: "825.202", when: (a) => a.schedule === "reduced" },
   { id: "foreseeable", section: "timing", label: "Planned or unexpected", ask: "Did you know about this in advance?", kind: "choice", options: [{ value: "planned", label: "Yes, it’s planned" }, { value: "unexpected", label: "No, it came up suddenly" }], cite: "825.302" },
-  { id: "lateReason", section: "timing", label: "Why notice is under 30 days", ask: "This starts in less than 30 days. What made earlier notice difficult?", kind: "choice", options: [{ value: "just-learned", label: "I only just found out" }, { value: "date-moved", label: "The date was moved up" }, { value: "other", label: "Another reason" }], cite: "825.302", when: (a) => shortNotice(a) },
-  { id: "datesFirm", section: "timing", label: "How firm the dates are", ask: "How firm are these dates?", kind: "choice", options: [{ value: "firm", label: "Confirmed" }, { value: "estimate", label: "Best estimate" }], cite: "825.302" },
+  { id: "lateReason", section: "timing", label: "Why notice is under 30 days", ask: "Your leave starts in less than 30 days. Why couldn’t you give more notice?", kind: "choice", options: [{ value: "just-learned", label: "I only just found out" }, { value: "date-moved", label: "The date was moved up" }, { value: "other", label: "Another reason" }], cite: "825.302", when: (a) => shortNotice(a) },
+  { id: "datesFirm", section: "timing", label: "How firm the dates are", ask: "Are these dates confirmed, or your best guess?", kind: "choice", options: [{ value: "firm", label: "Confirmed" }, { value: "estimate", label: "Best estimate" }], cite: "825.302" },
   { id: "managerTold", section: "timing", label: "Manager informed", ask: "Have you told your manager you’ll need time away?", kind: "choice", options: YES_NO, cite: "825.303", help: "You don’t have to share medical details with your manager." },
 
   // Pay and benefits
   { id: "paidLeave", section: "pay", label: "Use paid leave", ask: "Do you want to use paid time off during this leave?", kind: "choice", options: [{ value: "all", label: "Yes, as much as I have" }, { value: "some", label: "Some of it" }, { value: "none", label: "No" }, { value: "unsure", label: "Not sure yet" }], cite: "825.207", help: "FMLA leave is unpaid. Your employer may require you to use paid leave." },
-  { id: "otherPay", section: "pay", label: "Other income", ask: "Will you be getting any other pay for this time?", kind: "choice", options: [{ value: "disability", label: "Disability insurance" }, { value: "state", label: "A state leave program" }, { value: "none", label: "No" }, { value: "unsure", label: "Not sure" }], cite: "825.207" },
+  { id: "otherPay", section: "pay", label: "Other income", ask: "Will you get money from anywhere else while you’re out?", kind: "choice", options: [{ value: "disability", label: "Disability insurance" }, { value: "state", label: "A state leave program" }, { value: "none", label: "No" }, { value: "unsure", label: "Not sure" }], cite: "825.207" },
   { id: "workState", section: "pay", label: "State you work in", ask: "Which state do you work in?", kind: "text", help: "Two-letter code. Some states add their own leave rights.", onRecord: true },
   { id: "premiums", section: "pay", label: "Health premiums", ask: "If part of the leave is unpaid, how would you like to pay your share of health insurance?", kind: "choice", options: [{ value: "monthly", label: "Monthly while I’m out" }, { value: "prepay", label: "In advance" }, { value: "payroll", label: "Catch up through payroll when I’m back" }, { value: "na", label: "I don’t use the employer’s plan" }], cite: "825.210" },
   { id: "returnSupport", section: "pay", label: "Help when you return", ask: "Do you expect to need any changes at work when you come back?", kind: "choice", options: YES_NO_UNSURE },
@@ -103,7 +103,7 @@ export const QUESTIONS: Question[] = [
   { id: "personalEmail", section: "contact", label: "Personal email", ask: "What personal email should we use while you’re away?", kind: "email" },
   { id: "phone", section: "contact", label: "Phone", ask: "What’s the best phone number?", kind: "tel" },
   { id: "contactPref", section: "contact", label: "Preferred contact", ask: "How should HR contact you?", kind: "choice", options: [{ value: "email", label: "Email" }, { value: "phone", label: "Phone" }, { value: "text", label: "Text message" }] },
-  { id: "noticeDelivery", section: "contact", label: "How to receive notices", ask: "How do you want your official notices?", kind: "choice", options: [{ value: "email", label: "By email" }, { value: "mail", label: "By mail to my address on file" }], cite: "825.300" },
+  { id: "noticeDelivery", section: "contact", label: "How to receive notices", ask: "How should HR send you the official leave letters?", kind: "choice", options: [{ value: "email", label: "By email" }, { value: "mail", label: "By mail to my address on file" }], cite: "825.300" },
 ];
 
 export const question = (id: string) => QUESTIONS.find((q) => q.id === id);
