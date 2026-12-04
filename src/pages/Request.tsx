@@ -93,6 +93,10 @@ export function Request({ assistant }: { assistant: Assistant | null }) {
   return (
     <>
       <section className="pt-8 pb-6">
+        <p className="bg-muted/50 mb-6 rounded-lg border px-4 py-3 text-sm">
+          I built this to show Fill-First Forms: a modern way to collect information that fills in what it can and asks only for the rest.{" "}
+          <a href="#/why" className="link whitespace-nowrap">Why does this exist? →</a>
+        </p>
         <p className="eyebrow">Concept demo · Family and Medical Leave Act</p>
         <h1 className="mt-2 text-[clamp(28px,4vw,38px)] leading-[1.15] font-semibold tracking-tight">Ask for leave without learning the law first.</h1>
         <p className="text-muted-foreground mt-3 max-w-2xl leading-relaxed">It fills in what it can, asks the rest one question at a time, and shows which forms and deadlines follow.</p>
