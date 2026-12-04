@@ -2,6 +2,9 @@
 
 **What comes after the wizard:** fill in what you can before asking anything.
 
+**[Try the live demo](https://fill-first-forms.vercel.app)**. AI isn't turned on there, so you're seeing the
+built-in rules and prewritten replies.
+
 A concept demo of a long, rule-heavy HR request, using the US Family and Medical
 Leave Act (FMLA) as the example. The pattern in four steps:
 
