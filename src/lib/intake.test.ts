@@ -91,3 +91,22 @@ describe("rules", () => {
     expect(addBusinessDays(TODAY, 5)).toBe("2026-12-10");
   });
 });
+
+describe("start date for bonding leave", () => {
+  const born = setAnswer(setAnswer(EMPTY, "reason", "birth"), "eventDate", "2027-04-01");
+  it("is offered from the birth or placement date, as a guess to check", () => {
+    expect([born.answers.startDate, born.sources.startDate]).toEqual(["2027-04-01", "assumed"]);
+    expect(setAnswer(born, "eventDate", "2027-05-02").answers.startDate).toBe("2027-05-02");
+  });
+  it("never replaces what the person chose", () => {
+    const chosen = setAnswer(born, "startDate", "2027-03-25");
+    expect(setAnswer(chosen, "eventDate", "2027-05-02").answers.startDate).toBe("2027-03-25");
+    // Confirming the guess makes it theirs too.
+    expect(setAnswer(setAnswer(born, "startDate", "2027-04-01"), "eventDate", "2027-05-02").answers.startDate).toBe("2027-04-01");
+  });
+  it("goes away if the guess no longer applies", () => {
+    expect(setAnswer(born, "reason", "own-health").answers.startDate).toBeUndefined();
+    expect(setAnswer(born, "eventDate", "").answers.startDate).toBeUndefined();
+    expect(setAnswer(setAnswer(EMPTY, "reason", "own-health"), "eventDate", "2027-04-01").answers.startDate).toBeUndefined();
+  });
+});

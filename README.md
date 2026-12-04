@@ -22,7 +22,7 @@ isn't legal advice. Use made-up details.
   description fill in what they can. Those aren't asked again. Checking imported record answers is optional, at the start or the end: tick any that are wrong and revisit them one at a time.
 - **One question at a time**, with a running "17 of 32 questions answered".
 - **One box, two uses.** A typed reply answers the question on screen; anything else is read as a description that may fill several.
-- **Guesses are labelled** and must be checked before sending.
+- **Guesses are labelled** and must be checked before sending. For bonding leave, the birth or placement date is offered as the start date.
 - **One pane** holds the guided flow, with a Back button, while the form underneath fills in. **Skip to the form** at any point; both views edit the same answers.
 - **Eligibility tests, forms and deadlines** worked out by fixed rules, each
   citing 29 CFR Part 825.

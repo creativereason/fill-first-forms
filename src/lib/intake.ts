@@ -62,7 +62,28 @@ export function setAnswer(intake: Intake, id: string, value: string, source: Sou
     next.answers[id] = value;
     next.sources[id] = source;
   }
+  if (id === "reason" || id === "eventDate") followEvent(intake, next);
   return next;
+}
+
+/** The date a bonding leave would most likely start, when it's the reason for the leave. */
+const eventStart = (a: Answers) => (a.reason === "birth" || a.reason === "placement" ? a.eventDate : undefined);
+
+/** True while the start date is still just the guess taken from the birth or placement date. */
+export const startFollowsEvent = (i: Intake) => i.sources.startDate === "assumed" && Boolean(eventStart(i.answers)) && i.answers.startDate === eventStart(i.answers);
+
+/** Offers the birth or placement date as the start date, and keeps that guess in step until the person has had a say. */
+function followEvent(before: Intake, next: Intake) {
+  const guessed = startFollowsEvent(before);
+  if (next.answers.startDate && !guessed) return;
+  const date = eventStart(next.answers);
+  if (date) {
+    next.answers.startDate = date;
+    next.sources.startDate = "assumed";
+  } else if (guessed) {
+    delete next.answers.startDate;
+    delete next.sources.startDate;
+  }
 }
 
 /** Adds what a description says. Anything the person set themselves stays. */

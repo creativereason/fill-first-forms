@@ -4,7 +4,7 @@ import { EXPLAIN, isHelpRequest } from "../lib/explain";
 import { extract } from "../lib/extract";
 import { askAssistant, type Assistant } from "../lib/useAssistant";
 import { applicable, display, problem } from "../lib/questions";
-import { applyDescription, isSettled, nextQuestion, progress, setAnswer, type Intake } from "../lib/intake";
+import { applyDescription, isSettled, nextQuestion, progress, setAnswer, startFollowsEvent, type Intake } from "../lib/intake";
 import type { Question } from "../lib/types";
 import { isAgreement, readReply, readText } from "../lib/reply";
 import { todayIso } from "../lib/dates";
@@ -337,7 +337,7 @@ export function Conversation({
                 {guess && (
                   <p className="mt-2.5 flex flex-wrap items-center gap-2 text-sm">
                     <SourceTag source="assumed" />
-                    <span>We read <strong>{display(current, intake.answers[current.id])}</strong>.</span>
+                    <span>{current.id === "startDate" && startFollowsEvent(intake) ? "Taken from your birth or placement date:" : "We read"} <strong>{display(current, intake.answers[current.id])}</strong>.</span>
                     <button type="button" className="btn-primary !h-8" onClick={() => answer(current, intake.answers[current.id])}>Yes, that’s right</button>
                   </p>
                 )}
