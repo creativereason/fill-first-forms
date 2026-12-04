@@ -8,7 +8,7 @@ import { applyDescription, isSettled, nextQuestion, progress, setAnswer, type In
 import type { Question } from "../lib/types";
 import { isAgreement, readReply, readText } from "../lib/reply";
 import { todayIso } from "../lib/dates";
-import { AnswerOne } from "./Control";
+import { AnswerOne, NOT_MINE } from "./Control";
 import { RecordPicker } from "./RecordCheck";
 import { SourceTag } from "./SourceTag";
 
@@ -368,6 +368,7 @@ export function Conversation({
 
           <form hidden={picking} className="flex items-end gap-2 border-t p-3 sm:px-5 [&[hidden]]:hidden" onSubmit={(e) => { e.preventDefault(); send(text); }}>
             <textarea
+              {...NOT_MINE}
               aria-label="Type your answer, or say what’s going on"
               rows={2}
               className="input min-w-0 flex-1 resize-none"
