@@ -133,7 +133,11 @@ export function Conversation({
 
   useEffect(() => {
     const el = history.current;
-    if (el) el.scrollTop = thread.length || typed.length || waiting ? el.scrollHeight : 0;
+    if (!el) return;
+    // After someone writes, show their words with the reply under them, not the end of what got filled in.
+    const said = thread.at(-1)?.kind === "said" && !typed.length && !waiting ? [...el.querySelectorAll("[data-said]")].at(-1) : undefined;
+    if (said) el.scrollTop += said.getBoundingClientRect().top - el.getBoundingClientRect().top - 8;
+    else el.scrollTop = thread.length || typed.length || waiting ? el.scrollHeight : 0;
   }, [thread, typed.length, collapsed, waiting]);
 
   useEffect(() => {
@@ -305,7 +309,7 @@ export function Conversation({
                 }
                 const qs = pick(e.filled.filter((id) => !given.includes(id)));
                 return (
-                  <li key={`s-${i}`} className="space-y-2">
+                  <li key={`s-${i}`} data-said className="space-y-2">
                     <p className="bg-muted ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md border px-3.5 py-2 text-sm"><span className="sr-only">You said: </span>{e.text}</p>
                     <p className="text-sm whitespace-pre-line">{e.reply ?? (e.filled.length ? `Filled in ${e.filled.length} from that.` : e.asked ? `I couldn’t read that as an answer for “${e.asked}”. Answer in the panel below, or say more about what’s going on.` : "Nothing in that matched a question. Try naming who needs care and when.")}</p>
                     {e.reply && e.filled.length > 0 && <p className="text-muted-foreground text-[13px]">Filled in {e.filled.length}:</p>}
