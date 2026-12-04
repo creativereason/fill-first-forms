@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Hr } from "./pages/Hr";
 import { How } from "./pages/How";
 import { Request } from "./pages/Request";
@@ -29,6 +29,13 @@ export function App() {
   const hash = useHash();
   const assistant = useAssistant();
   const page = PAGES.find((p) => p.hash === hash)?.hash ?? "#/";
+  // Each view gets its own title, and focus moves to its content, as a page load would.
+  const shown = useRef(page);
+  useEffect(() => {
+    document.title = `${PAGES.find((p) => p.hash === page)!.label.replace("?", "")} · Fill-First Forms`;
+    if (shown.current !== page) document.getElementById("main")?.focus({ preventScroll: true });
+    shown.current = page;
+  }, [page]);
   return (
     <>
       <a href="#main" onClick={(e) => { e.preventDefault(); document.getElementById("main")?.focus(); }} className="bg-primary text-primary-foreground sr-only rounded px-4 py-2 focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50">
@@ -36,7 +43,7 @@ export function App() {
       </a>
       <header className="bg-background border-b">
         <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-4 px-5 py-5">
-          <a href="#/" className="text-sm font-semibold">
+          <a href="#/" className="inline-flex min-h-6 items-center text-sm font-semibold">
             Fill-First Forms
           </a>
           <nav aria-label="Main" className="flex flex-wrap gap-5 text-sm">

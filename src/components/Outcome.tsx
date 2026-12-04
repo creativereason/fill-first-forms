@@ -63,7 +63,7 @@ export function Outcome({ answers, requestedOn = todayIso() }: { answers: Answer
           <ul className="mt-3 grid gap-3 sm:grid-cols-2">
             {forms(answers).map((f) => (
               <li key={f.number} className="border-border rounded-2xl border p-4 text-sm">
-                <a className="link" href={f.url} target="_blank" rel="noreferrer">{f.number} ↗</a>
+                <a className="link" href={f.url} target="_blank" rel="noreferrer">{f.number} <span aria-hidden>↗</span><span className="sr-only"> (opens in a new tab)</span></a>
                 <p className="mt-1">{f.title}</p>
                 <p className="text-muted-foreground mt-1 text-[13px]">Completed by: {f.who}</p>
               </li>

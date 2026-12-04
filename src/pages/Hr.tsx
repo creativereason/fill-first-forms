@@ -52,7 +52,7 @@ export function Hr() {
       {r && (
         <article className="card mt-8">
           <h2 className="text-2xl font-semibold">{r.answers.fullName ?? "Unnamed"} <span className="text-muted-foreground text-sm font-normal">{r.id}</span></h2>
-          <p className="text-muted-foreground mt-1 text-sm">Received {pretty(r.requestedOn)} · {STAGE_LABEL[r.stage]}</p>
+          <p role="status" className="text-muted-foreground mt-1 text-sm">Received {pretty(r.requestedOn)} · {STAGE_LABEL[r.stage]}</p>
           <div className="border-border mt-5 flex flex-wrap items-center gap-3 border-y py-4">
             {step ? <button type="button" className="btn-primary" onClick={() => advance(step.to)}>{step.label}</button> : <p className="text-sm font-semibold text-emerald-700">All notices recorded.</p>}
             {noticeOn && certificationForm(r.answers) && r.stage === "notice-sent" && <p className="text-muted-foreground text-sm">Certification due no earlier than {pretty(addDays(noticeOn, 15))}.</p>}

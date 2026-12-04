@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { applicable, display, problem } from "../lib/questions";
 import { confirmAll, isSettled, recordSuggestion, setAnswer, type Intake } from "../lib/intake";
 import { SECTIONS } from "../lib/types";
@@ -17,6 +18,18 @@ export function FullForm({ intake, filled, onChange, step, onStep, onSend }: { i
   const clashes = list.flatMap((q) => { const why = problem(q, intake.answers[q.id], intake.answers); return why ? [{ q, why }] : []; });
   const canSend = Boolean(intake.answers.fullName && intake.answers.reason && intake.answers.startDate) && guesses.length === 0 && clashes.length === 0;
 
+  // When someone moves between steps, take their focus to the new step's heading.
+  const heading = useRef<HTMLHeadingElement>(null);
+  const moved = useRef(false);
+  useEffect(() => {
+    if (moved.current) heading.current?.focus();
+    moved.current = false;
+  }, [step]);
+  const goTo = (n: number) => {
+    moved.current = true;
+    onStep(n);
+  };
+
   return (
     <div className="space-y-5">
       <ol className="flex flex-wrap gap-2">
@@ -25,9 +38,10 @@ export function FullForm({ intake, filled, onChange, step, onStep, onSend }: { i
           const done = mine.filter((q) => isSettled(intake, q)).length;
           return (
             <li key={title}>
-              <button type="button" aria-current={i === step ? "step" : undefined} onClick={() => onStep(i)} className={`pill !py-1.5 !text-[13px] ${i === step ? "pill-on" : ""}`}>
+              <button type="button" aria-current={i === step ? "step" : undefined} onClick={() => goTo(i)} className={`pill !py-1.5 !text-[13px] ${i === step ? "pill-on" : ""}`}>
                 {title}
-                {i < REVIEW && <span className="text-muted-foreground ml-1.5 text-[11px]">{mine.length ? `${done}/${mine.length}` : "—"}</span>}
+                {i < REVIEW && <span aria-hidden className={`ml-1.5 text-[11px] ${i === step ? "" : "text-muted-foreground"}`}>{mine.length ? `${done}/${mine.length}` : "—"}</span>}
+                {i < REVIEW && <span className="sr-only">{mine.length ? `, ${done} of ${mine.length} answered` : ", no questions yet"}</span>}
               </button>
             </li>
           );
@@ -37,28 +51,28 @@ export function FullForm({ intake, filled, onChange, step, onStep, onSend }: { i
       <div data-card className="card">
         {section ? (
           <>
-            <h3 className="text-2xl font-semibold">{section.title}</h3>
+            <h3 ref={heading} tabIndex={-1} className="text-2xl font-semibold">{section.title}</h3>
             <p className="text-muted-foreground mt-1 text-sm">{section.blurb}</p>
             {fields.length === 0 ? (
               <p className="text-muted-foreground mt-6 text-sm">
-                Choose a reason first. <button type="button" className="link" onClick={() => onStep(SECTIONS.findIndex((s) => s.id === "reason"))}>Go to Reason</button>
+                Choose a reason first. <button type="button" className="link" onClick={() => goTo(SECTIONS.findIndex((s) => s.id === "reason"))}>Go to Reason</button>
               </p>
             ) : (
               <div className="mt-6 grid gap-x-5 gap-y-6 sm:grid-cols-2">
                 {fields.map((q) => (
                   <div key={q.id} data-filled={filled.includes(q.id) || undefined} className="data-filled:bg-muted data-filled:ring-ring -m-2 flex flex-col gap-1.5 rounded-lg p-2 transition-colors duration-700 data-filled:ring-1">
                     <label htmlFor={`f-${q.id}`} className="text-sm font-semibold">{q.label}</label>
-                    {q.help && <p className="text-muted-foreground text-[13px]">{q.help}</p>}
+                    {q.help && <p id={`help-${q.id}`} className="text-muted-foreground text-[13px]">{q.help}</p>}
                     <div className="mt-auto space-y-1.5">
-                      <Field question={q} answers={intake.answers} onChange={(v) => onChange(setAnswer(intake, q.id, v))} />
+                      <Field question={q} answers={intake.answers} describedBy={[q.help && `help-${q.id}`, intake.sources[q.id] && `source-${q.id}`]} onChange={(v) => onChange(setAnswer(intake, q.id, v))} />
                       <div className="flex min-h-6 items-center gap-2">
-                        <SourceTag source={intake.sources[q.id]} />
+                        <span id={`source-${q.id}`}><SourceTag source={intake.sources[q.id]} /></span>
                         {recordSuggestion(intake, q.id) && (
                           <button type="button" className="link text-[13px]" onClick={() => onChange(setAnswer(intake, q.id, recordSuggestion(intake, q.id)!))}>
-                            Use your record’s suggestion: {display(q, recordSuggestion(intake, q.id)!)}
+                            Use your record’s suggestion: {display(q, recordSuggestion(intake, q.id)!)}<span className="sr-only"> for {q.label}</span>
                           </button>
                         )}
-                        {intake.sources[q.id] === "assumed" && <button type="button" className="link text-[13px]" onClick={() => onChange(setAnswer(intake, q.id, intake.answers[q.id]))}>Confirm</button>}
+                        {intake.sources[q.id] === "assumed" && <button type="button" className="link text-[13px]" onClick={() => onChange(setAnswer(intake, q.id, intake.answers[q.id]))}>Confirm<span className="sr-only"> {q.label}</span></button>}
                       </div>
                     </div>
                   </div>
@@ -68,7 +82,7 @@ export function FullForm({ intake, filled, onChange, step, onStep, onSend }: { i
           </>
         ) : (
           <>
-            <h3 className="text-2xl font-semibold">Review</h3>
+            <h3 ref={heading} tabIndex={-1} className="text-2xl font-semibold">Review</h3>
             {guesses.length > 0 && (
               <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-5">
                 <p className="font-semibold">Check {guesses.length} guess{guesses.length === 1 ? "" : "es"} before sending</p>
@@ -80,7 +94,7 @@ export function FullForm({ intake, filled, onChange, step, onStep, onSend }: { i
             )}
             {clashes.map(({ q, why }) => (
               <p key={q.id} className="text-destructive mt-4 text-sm">
-                {q.label}: {why} <button type="button" className="link" onClick={() => onStep(SECTIONS.findIndex((s) => s.id === q.section))}>Fix it</button>
+                {q.label}: {why} <button type="button" className="link" onClick={() => goTo(SECTIONS.findIndex((s) => s.id === q.section))}>Fix it</button>
               </p>
             ))}
             {open.length > 0 && (
@@ -101,9 +115,9 @@ export function FullForm({ intake, filled, onChange, step, onStep, onSend }: { i
         )}
 
         <div className="border-border mt-8 flex flex-wrap items-center gap-3 border-t pt-5">
-          <button type="button" className="btn-ghost" disabled={step === 0} onClick={() => onStep(step - 1)}>Back</button>
+          <button type="button" className="btn-ghost" disabled={step === 0} onClick={() => goTo(step - 1)}>Back</button>
           {step < REVIEW ? (
-            <button type="button" className="btn-primary" onClick={() => onStep(step + 1)}>Next</button>
+            <button type="button" className="btn-primary" onClick={() => goTo(step + 1)}>Next</button>
           ) : (
             <>
               <button type="button" className="btn-primary" disabled={!canSend} onClick={onSend}>Send to HR (demo)</button>

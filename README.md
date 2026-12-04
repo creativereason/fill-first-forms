@@ -35,6 +35,13 @@ server function.
 The look is [shadcn/ui](https://ui.shadcn.com)'s default neutral theme (MIT),
 applied through its color tokens in `src/index.css`.
 
+## Accessibility
+
+Built toward WCAG 2.2 AA. An axe-core scan of every page and the main states
+reports no violations at desktop and 320px widths, and the guided flow was
+checked by keyboard. Automated checks cover only part of WCAG, and it hasn't
+been tested with a screen reader user yet.
+
 ## Run
 
 ```bash

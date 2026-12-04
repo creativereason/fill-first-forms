@@ -6,7 +6,7 @@ import type { Question } from "../lib/types";
 export function RecordPicker({ qs, intake, picked, onPick, onBack, onDone }: { qs: Question[]; intake: Intake; picked: string[]; onPick: (ids: string[]) => void; onBack: () => void; onDone: () => void }) {
   return (
     <fieldset>
-      <legend className="text-xl leading-snug font-semibold">Tick anything you want to change.</legend>
+      <legend id="dock-title" className="text-xl leading-snug font-semibold">Tick anything you want to change.</legend>
       <p className="text-muted-foreground mt-1 text-sm">I’ll ask about each ticked answer, one at a time. The rest stay as they are.</p>
       <div className="mt-4 grid gap-2 sm:grid-cols-2">
         {qs.map((q) => (
@@ -20,7 +20,7 @@ export function RecordPicker({ qs, intake, picked, onPick, onBack, onDone }: { q
         ))}
       </div>
       <div className="mt-4 flex flex-wrap gap-3">
-        <button type="button" className="btn-ghost" onClick={onBack}>← Back</button>
+        <button type="button" className="btn-ghost" onClick={onBack}><span><span aria-hidden>← </span>Back</span></button>
         <button type="button" className="btn-primary" onClick={onDone}>{picked.length ? `Change ${picked.length} selected` : "They’re all correct"}</button>
       </div>
     </fieldset>

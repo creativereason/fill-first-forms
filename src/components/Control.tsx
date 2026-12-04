@@ -51,21 +51,21 @@ export function AnswerOne({ question, answers, onAnswer }: { question: Question;
 }
 
 /** The same question as a form field. */
-export function Field({ question, answers, onChange }: { question: Question; answers: Answers; onChange: (v: string) => void }) {
+export function Field({ question, answers, describedBy = [], onChange }: { question: Question; answers: Answers; describedBy?: (string | false | undefined)[]; onChange: (v: string) => void }) {
   const id = `f-${question.id}`;
   const value = answers[question.id] ?? "";
   const { shown, setTyping } = useProblem(question, value, answers);
   return (
     <>
       {question.kind === "choice" ? (
-        <select {...fillHints(question)} id={id} className="input" value={value} onChange={(e) => onChange(e.target.value)}>
+        <select {...fillHints(question)} id={id} aria-describedby={describedBy.filter(Boolean).join(" ") || undefined} className="input" value={value} onChange={(e) => onChange(e.target.value)}>
           <option value="">Choose…</option>
           {question.options!.map((o) => (
             <option key={o.value} value={o.value}>{o.label}</option>
           ))}
         </select>
       ) : (
-        <input {...fillHints(question)} id={id} className="input" type={inputType[question.kind]} min={question.kind === "number" ? 0 : earliest(question, answers)} aria-invalid={Boolean(shown)} aria-describedby={shown ? `wrong-${id}` : undefined} value={value} onChange={(e) => { setTyping(true); onChange(typedValue(question, e.target)); }} onBlur={() => { setTyping(false); if (question.kind === "tel" && value) onChange(formatPhone(value)); }} />
+        <input {...fillHints(question)} id={id} className="input" type={inputType[question.kind]} min={question.kind === "number" ? 0 : earliest(question, answers)} aria-invalid={Boolean(shown)} aria-describedby={[...describedBy, shown && `wrong-${id}`].filter(Boolean).join(" ") || undefined} value={value} onChange={(e) => { setTyping(true); onChange(typedValue(question, e.target)); }} onBlur={() => { setTyping(false); if (question.kind === "tel" && value) onChange(formatPhone(value)); }} />
       )}
       {shown && <p id={`wrong-${id}`} role="alert" className="text-destructive text-[13px]">{shown}</p>}
     </>

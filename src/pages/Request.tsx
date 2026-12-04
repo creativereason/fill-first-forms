@@ -30,6 +30,15 @@ export function Request({ assistant }: { assistant: Assistant | null }) {
   const { intake, useRecord, guided, step } = draft;
   const p = progress(intake);
   const timer = useRef(0);
+  const sentTitle = useRef<HTMLHeadingElement>(null);
+
+  // The page is replaced when a request is sent, and the pane rebuilt on Start over: don't leave focus nowhere.
+  useEffect(() => {
+    if (sent) sentTitle.current?.focus();
+  }, [sent]);
+  useEffect(() => {
+    if (run && !sent) document.getElementById("questions")?.focus({ preventScroll: true });
+  }, [run, sent]);
 
   useEffect(() => {
     held = draft;
@@ -80,7 +89,7 @@ export function Request({ assistant }: { assistant: Assistant | null }) {
     return (
       <div className="card mt-16">
         <p className="eyebrow">Sent (demo)</p>
-        <h1 className="title mt-3">Request {sent} is with HR</h1>
+        <h1 ref={sentTitle} tabIndex={-1} className="title mt-3">Request {sent} is with HR</h1>
         <p className="text-muted-foreground mt-3 max-w-xl">Nothing left this page. Open the HR view to see what a reviewer gets, and what is still theirs to decide.</p>
         <div className="mt-6 flex flex-wrap gap-3">
           <a href="#/hr" className="btn-primary">Open HR review</a>
@@ -95,7 +104,7 @@ export function Request({ assistant }: { assistant: Assistant | null }) {
       <section className="pt-5 pb-4">
         <p className="border-border mb-4 border-b pb-3 text-[13px] leading-relaxed">
           I built this to try an idea I call Fill-First Forms. A form shouldn’t ask you for anything it already knows.{" "}
-          <a href="#/why" className="link whitespace-nowrap">Why does this exist? →</a>
+          <a href="#/why" className="link whitespace-nowrap">Why does this exist? <span aria-hidden>→</span></a>
         </p>
         <p className="eyebrow">Concept demo · Family and Medical Leave Act</p>
         <h1 className="mt-2 text-[clamp(28px,4vw,38px)] leading-[1.15] font-semibold tracking-tight">Ask for leave without learning the law first.</h1>
@@ -113,7 +122,7 @@ export function Request({ assistant }: { assistant: Assistant | null }) {
         onReview={() => toForm(REVIEW)}
         onStartOver={startOver}
       />
-      <label className="text-muted-foreground mt-3 flex items-center gap-2.5 text-[13px]">
+      <label className="text-muted-foreground mt-3 flex min-h-6 items-center gap-2.5 text-[13px]">
         <input type="checkbox" className="accent-primary size-4" checked={useRecord} onChange={(e) => setDraft((d) => ({ ...d, useRecord: e.target.checked, intake: e.target.checked ? withRecord(d.intake) : withoutRecord(d.intake), record: "unchecked", queue: [] }))} />
         Pretend I’m signed in, and prefill from a made-up employee record
       </label>
@@ -124,7 +133,7 @@ export function Request({ assistant }: { assistant: Assistant | null }) {
             <h2 className="title">Or use the form</h2>
             <p className="text-muted-foreground mt-2">Same answers, all in view. {p.answered} of {p.estimate && "about "}{p.total} filled in.</p>
           </div>
-          <button type="button" className="link text-sm" onClick={backToQuestions}>↑ Back to the questions</button>
+          <button type="button" className="link text-sm" onClick={backToQuestions}><span aria-hidden>↑ </span>Back to the questions</button>
         </div>
         <FullForm key={run} intake={intake} filled={filled} onChange={setIntake} step={step} onStep={setStep} onSend={() => { const id = submit(intake.answers); setDraft(fresh()); setRun((n) => n + 1); setSent(id); window.scrollTo({ top: 0 }); }} />
       </section>

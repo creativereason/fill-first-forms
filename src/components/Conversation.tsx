@@ -39,11 +39,13 @@ function Answered({ q, intake, onEdit }: { q: Question; intake: Intake; onEdit: 
     <li className="space-y-1.5">
       <p className="text-muted-foreground text-sm">{q.ask}</p>
       <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1.5">
+        <p className="bg-muted order-last max-w-full rounded-2xl rounded-br-md border px-3.5 py-1.5 text-sm break-words">
+          <span className="sr-only">Answer: </span>{display(q, intake.answers[q.id])}
+        </p>
         <SourceTag source={intake.sources[q.id]} />
-        <button type="button" onClick={onEdit} className="link text-[13px]">
+        <button type="button" onClick={onEdit} className="link min-h-6 text-[13px]">
           Change<span className="sr-only"> {q.label}</span>
         </button>
-        <p className="bg-muted max-w-full rounded-2xl rounded-br-md border px-3.5 py-1.5 text-sm break-words">{display(q, intake.answers[q.id])}</p>
       </div>
     </li>
   );
@@ -247,12 +249,14 @@ export function Conversation({
 
   // Before the conversation starts there is nothing to scroll, so the pane only takes the room it needs.
   const compact = opening && thread.length === 0 && typed.length === 0 && !waiting;
+  const last = thread.at(-1);
+  const announcement = waiting ? "Reading that…" : last?.kind === "said" ? (last.reply ?? (last.filled.length ? `Filled in ${last.filled.length} from that.` : "Nothing in that matched a question.")) : "";
   const guess = current && intake.sources[current.id] === "assumed" && !problem(current, intake.answers[current.id], intake.answers);
   const suggested = current && recordSuggestion(intake, current.id);
   const revisiting = current && isSettled(intake, current);
 
   return (
-    <section id="questions" ref={pane} aria-label="Guided questions" className={`bg-card scroll-m-4 flex flex-col overflow-hidden rounded-xl border shadow-md ${collapsed || compact ? "" : "h-[min(40rem,calc(100dvh-2rem))] sm:h-[min(37rem,calc(100dvh-2rem))] min-h-[32rem]"}`}>
+    <section id="questions" ref={pane} tabIndex={-1} aria-label="Guided questions" className={`bg-card scroll-m-4 flex flex-col overflow-hidden rounded-xl border shadow-md ${collapsed || compact ? "" : "h-[min(40rem,calc(100dvh-2rem))] sm:h-[min(37rem,calc(100dvh-2rem))] min-h-[32rem]"}`}>
       <header className="border-b px-4 py-3 sm:px-5">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm">
           <p>
@@ -260,20 +264,22 @@ export function Conversation({
             {p.toConfirm > 0 && <span className="ml-2 text-amber-800">· {p.toConfirm} to check</span>}
           </p>
           <div className="flex gap-4 text-[13px]">
-            <button type="button" className="link" onClick={() => onSkipToForm(current)}>Skip to the form ↓</button>
-            <button type="button" className="text-muted-foreground hover:text-foreground cursor-pointer" onClick={onStartOver}>Start over</button>
-            <button type="button" aria-expanded={!collapsed} className="text-muted-foreground hover:text-foreground cursor-pointer" onClick={() => setCollapsed(!collapsed)}>{collapsed ? "Expand" : "Collapse"}</button>
+            <button type="button" className="link" onClick={() => onSkipToForm(current)}>Skip to the form <span aria-hidden>↓</span></button>
+            <button type="button" className="text-muted-foreground hover:text-foreground min-h-6 cursor-pointer" onClick={onStartOver}>Start over</button>
+            <button type="button" aria-expanded={!collapsed} className="text-muted-foreground hover:text-foreground min-h-6 cursor-pointer" onClick={() => setCollapsed(!collapsed)}>{collapsed ? "Expand" : "Collapse"}</button>
           </div>
         </div>
-        <div role="progressbar" aria-label="Questions answered" aria-valuemin={0} aria-valuemax={p.total} aria-valuenow={p.answered} className="bg-muted mt-2 flex h-1.5 overflow-hidden rounded-full">
+        <div role="progressbar" aria-label="Questions answered" aria-valuemin={0} aria-valuemax={p.total} aria-valuenow={p.answered} aria-valuetext={`${p.answered} of ${p.estimate ? "about " : ""}${p.total} answered${p.toConfirm ? `, ${p.toConfirm} to check` : ""}`} className="bg-muted mt-2 flex h-1.5 overflow-hidden rounded-full">
           <div className="bg-primary transition-all" style={{ width: `${((p.answered - p.toConfirm) / p.total) * 100}%` }} />
-          <div className="bg-amber-500 transition-all" style={{ width: `${(p.toConfirm / p.total) * 100}%` }} />
+          <div className="bg-amber-600 transition-all" style={{ width: `${(p.toConfirm / p.total) * 100}%` }} />
         </div>
       </header>
 
+      <p role="status" className="sr-only">{announcement}</p>
+
       {!collapsed && (
         <>
-          <div ref={history} data-history hidden={picking} className={`min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5 ${compact ? "sm:pb-10" : ""}`}>
+          <div ref={history} data-history hidden={picking} role="region" aria-label="Conversation so far" tabIndex={0} className={`min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5 ${compact ? "sm:pb-10" : ""}`}>
             {opening && thread.length === 0 && !waiting ? (
               <div className="flex flex-col items-start gap-2">
                 <h2 className="text-xl leading-snug font-semibold">What’s going on?</h2>
@@ -296,7 +302,7 @@ export function Conversation({
                 const qs = pick(e.filled.filter((id) => !given.includes(id)));
                 return (
                   <li key={`s-${i}`} className="space-y-2">
-                    <p className="bg-muted ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md border px-3.5 py-2 text-sm">{e.text}</p>
+                    <p className="bg-muted ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md border px-3.5 py-2 text-sm"><span className="sr-only">You said: </span>{e.text}</p>
                     <p className="text-sm whitespace-pre-line">{e.reply ?? (e.filled.length ? `Filled in ${e.filled.length} from that.` : e.asked ? `I couldn’t read that as an answer for “${e.asked}”. Answer in the panel below, or say more about what’s going on.` : "Nothing in that matched a question. Try naming who needs care and when.")}</p>
                     {e.reply && e.filled.length > 0 && <p className="text-muted-foreground text-[13px]">Filled in {e.filled.length}:</p>}
                     {qs.length > 0 && <div className="rounded-xl border px-4"><Rows qs={qs} intake={intake} onEdit={edit} /></div>}
@@ -306,14 +312,14 @@ export function Conversation({
               {typed.map((q) => <Answered key={`t-${q.id}`} q={q} intake={intake} onEdit={() => edit(q.id)} />)}
               {waiting && (
                 <li className="space-y-2" aria-live="polite">
-                  <p className="bg-muted ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md border px-3.5 py-2 text-sm">{waiting}</p>
+                  <p className="bg-muted ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md border px-3.5 py-2 text-sm"><span className="sr-only">You said: </span>{waiting}</p>
                   <p className="text-muted-foreground text-sm">Reading that…</p>
                 </li>
               )}
             </ol>
           </div>
 
-          <div ref={dock} data-dock tabIndex={-1} aria-live="polite" className={`bg-muted/50 overflow-y-auto border-t px-4 py-4 outline-none sm:px-5 ${picking ? "min-h-0 flex-1" : "max-h-[62%] shrink-0"}`}>
+          <div ref={dock} data-dock tabIndex={-1} role="group" aria-labelledby={opening || !guided ? undefined : "dock-title"} aria-label={opening ? "Other ways to start" : !guided ? "Guided questions" : undefined} className={`bg-muted/50 overflow-y-auto border-t px-4 py-4 outline-none sm:px-5 ${picking ? "min-h-0 flex-1" : "max-h-[62%] shrink-0"}`}>
             {!guided ? (
               <p className="text-muted-foreground text-sm">
                 Guided questions are off. Use the form below, or type here. <button type="button" className="link" onClick={() => { acted.current = true; onGuided(); }}>Back to guided questions</button>
@@ -332,12 +338,12 @@ export function Conversation({
             ) : current ? (
               <>
                 <p className="eyebrow">{walking ? `Your record · change ${walkSize - queue.length + 1} of ${walkSize}` : `Question ${list.indexOf(current) + 1} of ${p.estimate ? "about " : ""}${p.total}`}</p>
-                <h2 className="mt-1.5 text-xl leading-snug font-semibold">{current.ask}</h2>
+                <h2 id="dock-title" className="mt-1.5 text-xl leading-snug font-semibold">{current.ask}</h2>
                 {current.help && <p className="text-muted-foreground mt-1 text-sm">{current.help}</p>}
-                <button type="button" className="link mt-1.5 text-[13px]" aria-expanded={explaining === current.id} onClick={() => setExplaining(explaining === current.id ? null : current.id)}>
+                <button type="button" className="link mt-1.5 text-[13px]" aria-expanded={explaining === current.id} aria-controls="explanation" onClick={() => setExplaining(explaining === current.id ? null : current.id)}>
                   What does this mean?
                 </button>
-                {explaining === current.id && <p className="bg-card mt-2 rounded-lg border px-3 py-2 text-sm">{EXPLAIN[current.id]}</p>}
+                <p id="explanation" aria-live="polite" className={explaining === current.id ? "bg-card mt-2 rounded-lg border px-3 py-2 text-sm" : "sr-only"}>{explaining === current.id ? EXPLAIN[current.id] : ""}</p>
                 {guess && (
                   <p className="mt-2.5 flex flex-wrap items-center gap-2 text-sm">
                     <SourceTag source="assumed" />
@@ -351,11 +357,11 @@ export function Conversation({
                     <button type="button" className="btn-primary !h-8" onClick={() => answer(current, suggested)}>Yes, that’s right</button>
                   </p>
                 )}
-                <div className="mt-3">
+                <div className="mt-3" role="group" aria-labelledby="dock-title">
                   <AnswerOne key={current.id} question={current} answers={intake.answers} onAnswer={(v) => answer(current, v)} />
                 </div>
                 <div className="text-muted-foreground mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px]">
-                  <button type="button" className="btn-ghost !h-8" disabled={!canGoBack && !walking} onClick={back}>← Back</button>
+                  <button type="button" className="btn-ghost !h-8" disabled={!canGoBack && !walking} onClick={back}><span><span aria-hidden>← </span>Back</span></button>
                   <button type="button" className="link" onClick={() => skip(current)}>{walking ? "Keep as it is" : revisiting ? "Continue without changing" : "Skip for now"}</button>
                   <button type="button" className="link" onClick={() => onSkipToForm(current)}>I’d rather fill in the form</button>
                   {current.cite && <span className="ml-auto">Why we ask: 29 CFR {current.cite}</span>}
@@ -363,14 +369,14 @@ export function Conversation({
               </>
             ) : (
               <>
-                <h2 className="text-xl font-semibold">{skipped ? `That’s the end. You skipped ${skipped}.` : "That’s every question."}</h2>
+                <h2 id="dock-title" className="text-xl font-semibold">{skipped ? `That’s the end. You skipped ${skipped}.` : "That’s every question."}</h2>
                 <p className="text-muted-foreground mt-1 text-sm">Check what you told us and what happens next.</p>
                 {record === "unchecked" && fromRecord.length > 0 && (
                   <p className="mt-2 text-sm">I also used {fromRecord.length} answers from your employee record. Checking them is optional.</p>
                 )}
                 <div className="mt-3 flex flex-wrap gap-3">
-                  <button type="button" className="btn-ghost" disabled={!canGoBack} onClick={back}>← Back</button>
-                  <button type="button" className="btn-primary" onClick={onReview}>Review and send ↓</button>
+                  <button type="button" className="btn-ghost" disabled={!canGoBack} onClick={back}><span><span aria-hidden>← </span>Back</span></button>
+                  <button type="button" className="btn-primary" onClick={onReview}><span>Review and send <span aria-hidden>↓</span></span></button>
                   {record === "unchecked" && fromRecord.length > 0 && <button type="button" className="btn-ghost" onClick={checkRecord}>Check record answers</button>}
                   {skipped > 0 && <button type="button" className="btn-ghost" onClick={() => turn({ ...chat, intake: { ...intake, skipped: [] } }, null)}>Go back to skipped</button>}
                 </div>
@@ -382,6 +388,7 @@ export function Conversation({
             <textarea
               {...NOT_MINE}
               aria-label="Type your answer, or say what’s going on"
+              aria-describedby={assistant && !picking ? "ai-note" : undefined}
               rows={2}
               className="input min-w-0 flex-1 resize-none"
               value={text}
@@ -393,7 +400,7 @@ export function Conversation({
             <button type="submit" className="btn-primary" disabled={!text.trim() || Boolean(waiting)}>Send</button>
           </form>
           {assistant && !picking && (
-            <p className="text-muted-foreground px-4 pb-3 text-xs sm:px-5">
+            <p id="ai-note" className="text-muted-foreground px-4 pb-3 text-xs sm:px-5">
               AI is on. Your leave answers and any message it needs to read go to {assistant.provider}. Your name and contact details stay here. Leave out diagnoses.
             </p>
           )}
