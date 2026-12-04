@@ -13,16 +13,16 @@ export function Why() {
       <p className="eyebrow">The background</p>
       <h1 className="title mt-3">Why does this exist?</h1>
 
-      <p className="mt-4">I’ve been asked to solve the problem of overcomplicated forms far too often in my career.</p>
-      <p className="text-muted-foreground mt-4">The pattern is familiar. A process has rules, exceptions and deadlines, and all of them end up on one long form. The person filling it in has to work out which parts apply to them, translate their situation into official language, and retype things the organization already knows. Whoever receives it then chases what’s missing.</p>
+      <p className="mt-4">Over my career, people have asked me to fix overcomplicated forms far too often.</p>
+      <p className="text-muted-foreground mt-4">It tends to look the same. Someone needs time off to care for a parent, and the form wants them to know which certification applies before they’ve said a word about their mom. It asks for a hire date the company already has. Later, HR emails them about whatever they missed.</p>
 
       <h2 className="mt-10 text-2xl font-semibold">What’s different now</h2>
-      <p className="text-muted-foreground mt-3">With AI, we can create a crafted experience faster, without as much coding. That doesn’t have to mean a chat experience. The point is a flow designed around the person: what to ask, in what order, in what words, and what never to ask at all.</p>
-      <p className="text-muted-foreground mt-4">I wanted to show the world a better way to do this, based on my work over the last few years.</p>
+      <p className="text-muted-foreground mt-3">AI lets me build a carefully designed experience much faster and with less code. It doesn’t have to be a chatbot. You can run this whole demo with AI turned off.</p>
+      <p className="text-muted-foreground mt-4">I want to show people a better way to do this, drawn from my work over the last few years.</p>
 
       <h2 className="mt-10 text-2xl font-semibold">Beyond the wizard</h2>
-      <p className="text-muted-foreground mt-3">Wizards help by breaking a long form into steps, but even they are too much of a pain: you still walk through every step. I call the more advanced version <strong className="text-foreground font-medium">Fill-First Forms</strong>: fill in what you can before asking anything.</p>
-      <p className="text-muted-foreground mt-4">I didn’t invent the parts. Interview-style tax software, one question per page and prefilled answers have all been around, and good wizards already do some of this. This is about combining them well.</p>
+      <p className="text-muted-foreground mt-3">Wizards break a long form into steps. I still find them a pain, because you click through every screen even when the answer is obvious. <strong className="text-foreground font-medium">Fill-First Forms</strong> is my more advanced version. It fills in what it can before it asks you anything.</p>
+      <p className="text-muted-foreground mt-4">I didn’t invent the parts. Tax software has been interviewing people for years, and GOV.UK has long recommended putting one thing on each page. Good wizards already prefill. What interests me is how these work together.</p>
       <table className="mt-5 w-full table-fixed border-collapse text-left text-[13px] sm:text-sm">
         <thead>
           <tr className="border-border border-b">
@@ -42,16 +42,12 @@ export function Why() {
         </tbody>
       </table>
 
-      <h2 className="mt-10 text-2xl font-semibold">What to look for</h2>
-      <ul className="text-muted-foreground mt-3 list-disc space-y-2 pl-5">
-        <li><strong className="text-foreground font-medium">It starts partly done.</strong> Answers already on record are filled in, and you can check or change them.</li>
-        <li><strong className="text-foreground font-medium">It asks one plain question at a time.</strong> Only the ones that apply to your situation show up.</li>
-        <li><strong className="text-foreground font-medium">The form is still there.</strong> Skip to it whenever you like. Both share the same answers.</li>
-        <li><strong className="text-foreground font-medium">Rules and people make the decisions.</strong> AI can help read and explain, but it never decides who qualifies.</li>
-      </ul>
+      <h2 className="mt-10 text-2xl font-semibold">What to try</h2>
+      <p className="text-muted-foreground mt-3">Pick the example about a mom’s surgery. The sample employee record has already answered ten questions, and that one sentence answers several more. I mark every guess so you can check it. If you’d rather see the whole form, scroll down and your answers will be there.</p>
+      <p className="text-muted-foreground mt-4">AI can read what you type and explain a question. It never decides who qualifies. Fixed rules run the eligibility tests, and a person in HR makes the call.</p>
 
       <h2 className="mt-10 text-2xl font-semibold">Why family and medical leave</h2>
-      <p className="text-muted-foreground mt-3">It’s a public, real-world example with eligibility tests, branching paperwork and deadlines, usually filled in at a stressful moment. The rules may change over time, but the problem of asking people to navigate them stays the same.</p>
+      <p className="text-muted-foreground mt-3">The rules are public and they’re complicated. Which paperwork you need depends on why you’re taking leave, and many people have to sort that out during a very hard week.</p>
 
       <p className="mt-10 flex flex-wrap gap-3">
         <a className="btn-primary" href="#/">Try the request</a>

@@ -245,12 +245,14 @@ export function Conversation({
     if (!guided) onGuided();
   }
 
+  // Before the conversation starts there is nothing to scroll, so the pane only takes the room it needs.
+  const compact = opening && thread.length === 0 && typed.length === 0 && !waiting;
   const guess = current && intake.sources[current.id] === "assumed" && !problem(current, intake.answers[current.id], intake.answers);
   const suggested = current && recordSuggestion(intake, current.id);
   const revisiting = current && isSettled(intake, current);
 
   return (
-    <section id="questions" ref={pane} aria-label="Guided questions" className={`bg-card scroll-m-4 flex flex-col overflow-hidden rounded-xl border shadow-md ${collapsed ? "" : "h-[min(40rem,calc(100dvh-2rem))] sm:h-[min(37rem,calc(100dvh-2rem))] min-h-[32rem]"}`}>
+    <section id="questions" ref={pane} aria-label="Guided questions" className={`bg-card scroll-m-4 flex flex-col overflow-hidden rounded-xl border shadow-md ${collapsed || compact ? "" : "h-[min(40rem,calc(100dvh-2rem))] sm:h-[min(37rem,calc(100dvh-2rem))] min-h-[32rem]"}`}>
       <header className="border-b px-4 py-3 sm:px-5">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm">
           <p>
@@ -271,11 +273,11 @@ export function Conversation({
 
       {!collapsed && (
         <>
-          <div ref={history} data-history hidden={picking} className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5">
+          <div ref={history} data-history hidden={picking} className={`min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5 ${compact ? "sm:pb-10" : ""}`}>
             {opening && thread.length === 0 && !waiting ? (
               <div className="flex flex-col items-start gap-2">
                 <h2 className="text-xl leading-snug font-semibold">What’s going on?</h2>
-                <p className="text-muted-foreground mb-1 text-sm">Say it in your own words in the box below, or try an example. I’ll fill in what I can, then ask about the rest.</p>
+                <p className="text-muted-foreground mb-1 text-sm">Type it below the way you’d tell a coworker, or start with one of these.</p>
                 {EXAMPLES.map((ex) => <button key={ex} type="button" className="pill !text-[13px]" onClick={() => send(ex)}>{ex}</button>)}
               </div>
             ) : (
@@ -323,7 +325,7 @@ export function Conversation({
                 <button type="button" className="btn-ghost" disabled={Boolean(waiting)} onClick={begin}>Just ask me questions</button>
                 {fromRecord.length > 0 && (
                   <p className="text-muted-foreground text-[13px]">
-                    {fromRecord.length} answers are already filled in from your employee record. <button type="button" className="link" disabled={Boolean(waiting)} onClick={checkRecord}>Check them</button>
+                    I filled in {fromRecord.length} answers from your employee record. <button type="button" className="link" disabled={Boolean(waiting)} onClick={checkRecord}>Check them</button>
                   </p>
                 )}
               </div>
@@ -392,7 +394,7 @@ export function Conversation({
           </form>
           {assistant && !picking && (
             <p className="text-muted-foreground px-4 pb-3 text-xs sm:px-5">
-              AI is on: messages it needs to read, and your leave answers (not your name or contact details), go to {assistant.provider}. Leave out diagnoses.
+              AI is on. Your leave answers and any message it needs to read go to {assistant.provider}. Your name and contact details stay here. Leave out diagnoses.
             </p>
           )}
         </>

@@ -94,12 +94,12 @@ export function Request({ assistant }: { assistant: Assistant | null }) {
     <>
       <section className="pt-5 pb-4">
         <p className="border-border mb-4 border-b pb-3 text-[13px] leading-relaxed">
-          I built this to show Fill-First Forms: a modern way to collect information that fills in what it can and asks only for the rest.{" "}
+          I built this to try an idea I call Fill-First Forms. A form shouldn’t ask for your hire date when your employer already has it.{" "}
           <a href="#/why" className="link whitespace-nowrap">Why does this exist? →</a>
         </p>
         <p className="eyebrow">Concept demo · Family and Medical Leave Act</p>
         <h1 className="mt-2 text-[clamp(28px,4vw,38px)] leading-[1.15] font-semibold tracking-tight">Ask for leave without learning the law first.</h1>
-        <p className="text-muted-foreground mt-3 max-w-2xl leading-relaxed">It fills in what it can, asks the rest one question at a time, and shows which forms and deadlines follow.</p>
+        <p className="text-muted-foreground mt-3 max-w-2xl leading-relaxed">Tell it what’s going on. It fills in what it can, then asks you about the rest one question at a time.</p>
       </section>
 
       <Conversation
