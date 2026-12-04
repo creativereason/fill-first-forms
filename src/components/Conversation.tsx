@@ -3,7 +3,7 @@ import { MAX_MESSAGE, applySuggestions, shareable } from "../lib/assist";
 import { EXPLAIN, isHelpRequest } from "../lib/explain";
 import { extract } from "../lib/extract";
 import { askAssistant, type Assistant } from "../lib/useAssistant";
-import { applicable, display } from "../lib/questions";
+import { applicable, display, problem } from "../lib/questions";
 import { applyDescription, isSettled, nextQuestion, progress, setAnswer, type Intake } from "../lib/intake";
 import type { Question } from "../lib/types";
 import { isAgreement, readReply, readText } from "../lib/reply";
@@ -226,6 +226,8 @@ export function Conversation({
     if (asking && !help) {
       const agreed = intake.sources[asking.id] === "assumed" && isAgreement(words) && !asking.options?.some((o) => o.value === "yes");
       const direct = agreed ? intake.answers[asking.id] : readReply(asking, words, todayIso());
+      const wrong = problem(asking, direct, intake.answers);
+      if (wrong) return turn({ ...chat, thread: said(chat, { text: words, filled: [], reply: wrong }) }, editing);
       if (direct !== undefined) return answer(asking, direct);
       // A name or an email needs no model, and so never leaves the page.
       const plain = Object.keys(extract(words, todayIso())).length === 0 ? readText(asking, words) : undefined;
@@ -242,7 +244,7 @@ export function Conversation({
     if (!guided) onGuided();
   }
 
-  const guess = current && intake.sources[current.id] === "assumed";
+  const guess = current && intake.sources[current.id] === "assumed" && !problem(current, intake.answers[current.id], intake.answers);
   const revisiting = current && isSettled(intake, current);
 
   return (
@@ -340,7 +342,7 @@ export function Conversation({
                   </p>
                 )}
                 <div className="mt-3">
-                  <AnswerOne key={current.id} question={current} initial={intake.answers[current.id] ?? ""} onAnswer={(v) => answer(current, v)} />
+                  <AnswerOne key={current.id} question={current} answers={intake.answers} onAnswer={(v) => answer(current, v)} />
                 </div>
                 <div className="text-muted-foreground mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px]">
                   <button type="button" className="btn-ghost !h-8" disabled={!canGoBack && !walking} onClick={back}>← Back</button>

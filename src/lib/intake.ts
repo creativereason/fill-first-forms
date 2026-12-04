@@ -1,6 +1,6 @@
 import { addDays, todayIso } from "./dates.js";
 import { extract } from "./extract.js";
-import { applicable, question } from "./questions.js";
+import { applicable, problem, question } from "./questions.js";
 import type { Answers, Question, Source, Sources } from "./types.js";
 
 export interface Intake {
@@ -83,8 +83,8 @@ export function confirmAll(intake: Intake): Intake {
   return next;
 }
 
-/** Answered and nothing left to check. */
-export const isSettled = (i: Intake, q: Question) => Boolean(i.answers[q.id]) && i.sources[q.id] !== "assumed";
+/** Answered, nothing left to check, and still consistent with the rest. */
+export const isSettled = (i: Intake, q: Question) => Boolean(i.answers[q.id]) && i.sources[q.id] !== "assumed" && !problem(q, i.answers[q.id], i.answers);
 
 export function progress(i: Intake) {
   const list = applicable(i.answers);

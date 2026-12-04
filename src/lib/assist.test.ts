@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import { handle } from "../../server/assist";
 import { applySuggestions, shareable } from "./assist";
 import { EXPLAIN, isHelpRequest } from "./explain";
-import { EMPTY, setAnswer, withRecord } from "./intake";
-import { QUESTIONS } from "./questions";
+import { EMPTY, isSettled, setAnswer, withRecord } from "./intake";
+import { problem, question, QUESTIONS } from "./questions";
 
 const TODAY = "2026-12-03";
 const body = { message: "my mom needs surgery", answers: withRecord(EMPTY, TODAY).answers, history: [], today: TODAY };
@@ -26,6 +26,23 @@ describe("explaining questions", () => {
   it("tells a question from an answer", () => {
     for (const s of ["What does this mean?", "huh?", "why do you ask?", "I don't understand"]) expect(isHelpRequest(s)).toBe(true);
     for (const s of ["no", "My mom needs surgery.", "Sam Rivera"]) expect(isHelpRequest(s)).toBe(false);
+  });
+});
+
+describe("dates in order", () => {
+  const started = setAnswer(setAnswer(EMPTY, "schedule", "continuous"), "startDate", "2027-01-12");
+  it("takes an end date on or after the start, never before", () => {
+    const end = question("endDate")!;
+    expect(problem(end, "2027-01-11", started.answers)).toMatch(/Jan 12, 2027 or later/);
+    expect(problem(end, "2027-01-12", started.answers)).toBeUndefined();
+    expect(applySuggestions(started, [{ id: "endDate", value: "2027-01-01", source: "said" }]).filled).toEqual([]);
+    // Suggested together, the new start is what the end is held against.
+    expect(applySuggestions(started, [{ id: "endDate", value: "2027-01-08", source: "said" }, { id: "startDate", value: "2027-01-05", source: "said" }]).filled).toEqual(["startDate", "endDate"]);
+  });
+  it("asks again when the start moves past the end", () => {
+    const both = setAnswer(started, "endDate", "2027-02-01");
+    expect(isSettled(both, question("endDate")!)).toBe(true);
+    expect(isSettled(setAnswer(both, "startDate", "2027-03-01"), question("endDate")!)).toBe(false);
   });
 });
 

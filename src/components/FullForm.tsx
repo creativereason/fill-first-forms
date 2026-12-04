@@ -1,4 +1,4 @@
-import { applicable, display } from "../lib/questions";
+import { applicable, display, problem } from "../lib/questions";
 import { confirmAll, isSettled, setAnswer, type Intake } from "../lib/intake";
 import { SECTIONS } from "../lib/types";
 import { Field } from "./Control";
@@ -14,7 +14,8 @@ export function FullForm({ intake, filled, onChange, step, onStep, onSend }: { i
   const fields = section ? list.filter((q) => q.section === section.id) : [];
   const open = list.filter((q) => !intake.answers[q.id]);
   const guesses = list.filter((q) => intake.sources[q.id] === "assumed");
-  const canSend = Boolean(intake.answers.fullName && intake.answers.reason && intake.answers.startDate) && guesses.length === 0;
+  const clashes = list.flatMap((q) => { const why = problem(q, intake.answers[q.id], intake.answers); return why ? [{ q, why }] : []; });
+  const canSend = Boolean(intake.answers.fullName && intake.answers.reason && intake.answers.startDate) && guesses.length === 0 && clashes.length === 0;
 
   return (
     <div className="space-y-5">
@@ -49,7 +50,7 @@ export function FullForm({ intake, filled, onChange, step, onStep, onSend }: { i
                     <label htmlFor={`f-${q.id}`} className="text-sm font-semibold">{q.label}</label>
                     {q.help && <p className="text-muted-foreground text-[13px]">{q.help}</p>}
                     <div className="mt-auto space-y-1.5">
-                      <Field question={q} value={intake.answers[q.id] ?? ""} onChange={(v) => onChange(setAnswer(intake, q.id, v))} />
+                      <Field question={q} answers={intake.answers} onChange={(v) => onChange(setAnswer(intake, q.id, v))} />
                       <div className="flex min-h-6 items-center gap-2">
                         <SourceTag source={intake.sources[q.id]} />
                         {intake.sources[q.id] === "assumed" && <button type="button" className="link text-[13px]" onClick={() => onChange(setAnswer(intake, q.id, intake.answers[q.id]))}>Confirm</button>}
@@ -72,6 +73,11 @@ export function FullForm({ intake, filled, onChange, step, onStep, onSend }: { i
                 <button type="button" className="btn-primary mt-4" onClick={() => onChange(confirmAll(intake))}>These are all correct</button>
               </div>
             )}
+            {clashes.map(({ q, why }) => (
+              <p key={q.id} className="text-destructive mt-4 text-sm">
+                {q.label}: {why} <button type="button" className="link" onClick={() => onStep(SECTIONS.findIndex((s) => s.id === q.section))}>Fix it</button>
+              </p>
+            ))}
             {open.length > 0 && (
               <p className="text-muted-foreground mt-4 text-sm">
                 {open.length} unanswered: {open.map((q) => q.label).join(", ")}. You can send without them; HR will follow up.
@@ -96,7 +102,7 @@ export function FullForm({ intake, filled, onChange, step, onStep, onSend }: { i
           ) : (
             <>
               <button type="button" className="btn-primary" disabled={!canSend} onClick={onSend}>Send to HR (demo)</button>
-              {!canSend && <p className="text-muted-foreground text-[13px]">Needs your name, a reason, a start date, and no unchecked guesses.</p>}
+              {!canSend && <p className="text-muted-foreground text-[13px]">Needs your name, a reason, a start date, dates in order, and no unchecked guesses.</p>}
             </>
           )}
         </div>

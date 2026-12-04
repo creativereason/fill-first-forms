@@ -3,7 +3,7 @@
  * shared, and which of the model's suggestions are allowed to land. The model
  * proposes; these checks and the fixed rules decide.
  */
-import { applicable, question } from "./questions.js";
+import { applicable, problem, question } from "./questions.js";
 import { setAnswer, type Intake } from "./intake.js";
 import type { Answers, Question, SectionId } from "./types.js";
 
@@ -54,13 +54,16 @@ export function validValue(q: Question, value: string) {
 export function applySuggestions(intake: Intake, suggestions: Suggestion[]) {
   let next = intake;
   const filled: string[] = [];
-  let waiting = [...suggestions].sort((a, b) => Number(b.id === "reason") - Number(a.id === "reason"));
+  // The reason decides which questions apply, and the start date which end dates fit.
+  const rank = (s: Suggestion) => (s.id === "reason" ? 0 : s.id === "startDate" ? 1 : 2);
+  let waiting = [...suggestions].sort((a, b) => rank(a) - rank(b));
   // A second pass picks up follow-ups that only apply once an earlier suggestion lands.
   for (let pass = 0; pass < 3; pass++) {
     waiting = waiting.filter((s) => {
       const q = question(s.id);
       if (!q || !validValue(q, s.value)) return false;
       if (!applicable(next.answers).includes(q)) return true;
+      if (problem(q, s.value, next.answers)) return false;
       const known = next.sources[s.id];
       const protectedAnswer = s.source === "assumed" && (known === "you" || known === "record" || known === "said");
       if (!protectedAnswer && next.answers[s.id] !== s.value) {

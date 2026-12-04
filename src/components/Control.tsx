@@ -1,5 +1,6 @@
 import { useState } from "react";
-import type { Question } from "../lib/types";
+import { earliest, problem } from "../lib/questions";
+import type { Answers, Question } from "../lib/types";
 
 const inputType = { text: "text", email: "email", tel: "tel", number: "number", date: "date" } as const;
 
@@ -12,8 +13,10 @@ export const NOT_MINE = { autoComplete: "off", "data-1p-ignore": true, "data-lpi
 const fillHints = (q: Question) => ({ name: q.id, ...(OWN_DETAILS[q.id] ? { autoComplete: OWN_DETAILS[q.id] } : NOT_MINE) });
 
 /** One question, answered one at a time. Choices submit on click. */
-export function AnswerOne({ question, initial, onAnswer }: { question: Question; initial: string; onAnswer: (v: string) => void }) {
+export function AnswerOne({ question, answers, onAnswer }: { question: Question; answers: Answers; onAnswer: (v: string) => void }) {
+  const initial = answers[question.id] ?? "";
   const [draft, setDraft] = useState(initial);
+  const wrong = problem(question, draft, answers);
   if (question.kind === "choice") {
     return (
       <div className="flex flex-wrap gap-2">
@@ -26,18 +29,21 @@ export function AnswerOne({ question, initial, onAnswer }: { question: Question;
     );
   }
   return (
-    <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); if (draft.trim()) onAnswer(draft.trim()); }}>
-      <input {...fillHints(question)} autoFocus={false} aria-label={question.ask} className="input max-w-xs" type={inputType[question.kind]} min={question.kind === "number" ? 0 : undefined} value={draft} onChange={(e) => setDraft(e.target.value)} />
-      <button type="submit" className="btn-primary" disabled={!draft.trim()}>
+    <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); if (draft.trim() && !wrong) onAnswer(draft.trim()); }}>
+      <input {...fillHints(question)} autoFocus={false} aria-label={question.ask} className="input max-w-xs" type={inputType[question.kind]} min={question.kind === "number" ? 0 : earliest(question, answers)} aria-invalid={Boolean(wrong)} aria-describedby={wrong ? `wrong-${question.id}` : undefined} value={draft} onChange={(e) => setDraft(e.target.value)} />
+      <button type="submit" className="btn-primary" disabled={!draft.trim() || Boolean(wrong)}>
         {initial && draft === initial ? "Keep" : "Save"}
       </button>
+      {wrong && <p id={`wrong-${question.id}`} role="alert" className="text-destructive w-full text-[13px]">{wrong}</p>}
     </form>
   );
 }
 
 /** The same question as a form field. */
-export function Field({ question, value, onChange }: { question: Question; value: string; onChange: (v: string) => void }) {
+export function Field({ question, answers, onChange }: { question: Question; answers: Answers; onChange: (v: string) => void }) {
   const id = `f-${question.id}`;
+  const value = answers[question.id] ?? "";
+  const wrong = problem(question, value, answers);
   return (
     <>
       {question.kind === "choice" ? (
@@ -48,8 +54,9 @@ export function Field({ question, value, onChange }: { question: Question; value
           ))}
         </select>
       ) : (
-        <input {...fillHints(question)} id={id} className="input" type={inputType[question.kind]} min={question.kind === "number" ? 0 : undefined} value={value} onChange={(e) => onChange(e.target.value)} />
+        <input {...fillHints(question)} id={id} className="input" type={inputType[question.kind]} min={question.kind === "number" ? 0 : earliest(question, answers)} aria-invalid={Boolean(wrong)} aria-describedby={wrong ? `wrong-${id}` : undefined} value={value} onChange={(e) => onChange(e.target.value)} />
       )}
+      {wrong && <p id={`wrong-${id}`} role="alert" className="text-destructive text-[13px]">{wrong}</p>}
     </>
   );
 }

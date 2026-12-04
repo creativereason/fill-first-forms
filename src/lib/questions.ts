@@ -112,6 +112,15 @@ export function applicable(a: Answers) {
   return QUESTIONS.filter((q) => !q.when || q.when(a));
 }
 
+/** The earliest date a question will take, given what's already been answered. */
+export const earliest = (q: Question, a: Answers) => (q.id === "endDate" ? a.startDate || undefined : undefined);
+
+/** Why a value doesn't fit with the other answers, if it doesn't. */
+export function problem(q: Question, value: string | undefined, a: Answers) {
+  const min = earliest(q, a);
+  return min && value && value < min ? `Choose ${pretty(min)} or later. That’s when your leave starts.` : undefined;
+}
+
 export function display(q: Question, value: string) {
   if (!value) return "";
   if (q.kind === "date") return pretty(value);
