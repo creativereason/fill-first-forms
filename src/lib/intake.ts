@@ -62,29 +62,45 @@ export function setAnswer(intake: Intake, id: string, value: string, source: Sou
     next.answers[id] = value;
     next.sources[id] = source;
   }
-  if (id === "reason" || id === "eventDate") followEvent(intake, next);
+  follow(id, intake, next);
   return next;
 }
 
-/** The date a bonding leave would most likely start, when it's the reason for the leave. */
-const eventStart = (a: Answers) => (a.reason === "birth" || a.reason === "placement" ? a.eventDate : undefined);
+const bonding = (a: Answers) => a.reason === "birth" || a.reason === "placement";
 
-/** True while the start date is still just the guess taken from the birth or placement date. */
-export const startFollowsEvent = (i: Intake) => i.sources.startDate === "assumed" && Boolean(eventStart(i.answers)) && i.answers.startDate === eventStart(i.answers);
+/** Answers that usually follow from another one. Each is offered as a guess for the person to check. */
+const FOLLOWS: { id: string; on: string[]; from: string; value: (a: Answers) => string | undefined }[] = [
+  { id: "startDate", on: ["reason", "eventDate"], from: "your birth or placement date", value: (a) => (bonding(a) ? a.eventDate : undefined) },
+  { id: "startDate", on: ["reason", "dutyDate"], from: "the duty start date", value: (a) => (a.reason === "exigency" ? a.dutyDate : undefined) },
+  { id: "foreseeable", on: ["reason"], from: "your reason for leave", value: (a) => (bonding(a) ? "planned" : undefined) },
+  { id: "noticeDelivery", on: ["contactPref"], from: "your contact preference", value: (a) => (a.contactPref === "email" ? "email" : undefined) },
+];
 
-/** Offers the birth or placement date as the start date, and keeps that guess in step until the person has had a say. */
-function followEvent(before: Intake, next: Intake) {
-  const guessed = startFollowsEvent(before);
-  if (next.answers.startDate && !guessed) return;
-  const date = eventStart(next.answers);
-  if (date) {
-    next.answers.startDate = date;
-    next.sources.startDate = "assumed";
-  } else if (guessed) {
-    delete next.answers.startDate;
-    delete next.sources.startDate;
+/** The rule an answer is still just a guess from, until the person has had a say. */
+const guessRule = (i: Intake, id: string) => (i.sources[id] === "assumed" ? FOLLOWS.find((f) => f.id === id && f.value(i.answers) === i.answers[id]) : undefined);
+
+export const guessedFrom = (i: Intake, id: string) => guessRule(i, id)?.from;
+
+/** Makes the guesses that follow from a changed answer, and keeps them in step with it. */
+function follow(changed: string, before: Intake, next: Intake) {
+  for (const id of new Set(FOLLOWS.filter((f) => f.on.includes(changed)).map((f) => f.id))) {
+    const guessed = Boolean(guessRule(before, id));
+    if (next.answers[id] && !guessed) continue;
+    const value = FOLLOWS.filter((f) => f.id === id).map((f) => f.value(next.answers)).find(Boolean);
+    if (value) {
+      next.answers[id] = value;
+      next.sources[id] = "assumed";
+    } else if (guessed) {
+      delete next.answers[id];
+      delete next.sources[id];
+    }
   }
 }
+
+/** What an HR system could suggest but only the person can confirm. Nothing is filled in until they accept it. */
+const SUGGESTED: Answers = { usedWeeks: "0", flightCrew: "no" };
+
+export const recordSuggestion = (i: Intake, id: string) => (!i.answers[id] && Object.values(i.sources).includes("record") ? SUGGESTED[id] : undefined);
 
 /** Adds what a description says. Anything the person set themselves stays. */
 export function applyDescription(intake: Intake, text: string, today = todayIso()) {

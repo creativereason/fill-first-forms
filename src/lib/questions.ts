@@ -1,4 +1,4 @@
-import { daysBetween, pretty, todayIso } from "./dates.js";
+import { daysBetween, monthsBetween, pretty, todayIso } from "./dates.js";
 import { isPhone } from "./phone.js";
 import type { Answers, Option, Question } from "./types.js";
 
@@ -34,6 +34,9 @@ export function shortNotice(a: Answers, today = todayIso()) {
   return a.foreseeable === "planned" && Boolean(a.startDate) && daysBetween(today, a.startDate) < 30;
 }
 
+/** FMLA needs 12 months with the employer. Earlier service only matters to someone who is short of that. */
+export const hasTwelveMonths = (a: Answers, today = todayIso()) => Boolean(a.hireDate) && monthsBetween(a.hireDate, a.startDate || today) >= 12;
+
 export const QUESTIONS: Question[] = [
   // You
   { id: "fullName", section: "you", label: "Full name", ask: "What’s your full name?", kind: "text", onRecord: true },
@@ -44,7 +47,7 @@ export const QUESTIONS: Question[] = [
 
   // Your job
   { id: "hireDate", section: "eligibility", label: "Hire date", ask: "When did you start working here?", kind: "date", cite: "825.110", onRecord: true },
-  { id: "priorService", section: "eligibility", label: "Worked here before", ask: "Have you worked here before, then left and come back?", kind: "choice", options: YES_NO, cite: "825.110", help: "Time from an earlier job here can count toward the 12 months FMLA requires." },
+  { id: "priorService", section: "eligibility", label: "Worked here before", ask: "Have you worked here before, then left and come back?", kind: "choice", options: YES_NO, cite: "825.110", help: "Time from an earlier job here can count toward the 12 months FMLA requires.", when: (a) => !hasTwelveMonths(a) },
   { id: "hours12", section: "eligibility", label: "Hours worked, last 12 months", ask: "About how many hours did you work in the last 12 months?", kind: "number", cite: "825.110", help: "Hours actually worked. Paid time off doesn’t count.", onRecord: true },
   { id: "weeklyHours", section: "eligibility", label: "Usual weekly hours", ask: "How many hours is your usual week?", kind: "number", cite: "825.200", onRecord: true },
   { id: "worksite50", section: "eligibility", label: "50 employees within 75 miles", ask: "Do 50 or more people work for your employer within 75 miles of where you work?", kind: "choice", options: YES_NO_UNSURE, cite: "825.110", onRecord: true },

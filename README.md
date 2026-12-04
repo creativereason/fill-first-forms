@@ -20,9 +20,9 @@ isn't legal advice. Use made-up details.
 - **Your words first.** The opening asks what is going on. Describe it, pick an example, or go straight to questions.
 - **Questions already answered.** A sample employee record and a plain-language
   description fill in what they can. Those aren't asked again. Checking imported record answers is optional, at the start or the end: tick any that are wrong and revisit them one at a time.
-- **One question at a time**, with a running "17 of 32 questions answered".
+- **One question at a time**, with a running "17 of 31 questions answered".
 - **One box, two uses.** A typed reply answers the question on screen; anything else is read as a description that may fill several.
-- **Guesses are labelled** and must be checked before sending. For bonding leave, the birth or placement date is offered as the start date.
+- **Guesses are labelled** and must be checked before sending. Some follow from other answers: a birth date offers a start date, and email contact offers email for letters. Weeks already used and flight crew status are suggested from the record, to accept or change. Questions that can’t matter aren’t asked.
 - **One pane** holds the guided flow, with a Back button, while the form underneath fills in. **Skip to the form** at any point; both views edit the same answers.
 - **Eligibility tests, forms and deadlines** worked out by fixed rules, each
   citing 29 CFR Part 825.

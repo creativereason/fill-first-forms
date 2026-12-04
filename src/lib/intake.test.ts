@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { addBusinessDays } from "./dates";
 import { extract, foundAnswers } from "./extract";
-import { EMPTY, applyDescription, nextQuestion, progress, setAnswer, withRecord } from "./intake";
+import { EMPTY, applyDescription, nextQuestion, progress, setAnswer, withRecord, recordSuggestion } from "./intake";
 import { QUESTIONS, applicable } from "./questions";
 import { certificationForm, coverageProblem, flags, status, weeksRequested } from "./rules";
 
@@ -108,5 +108,31 @@ describe("start date for bonding leave", () => {
     expect(setAnswer(born, "reason", "own-health").answers.startDate).toBeUndefined();
     expect(setAnswer(born, "eventDate", "").answers.startDate).toBeUndefined();
     expect(setAnswer(setAnswer(EMPTY, "reason", "own-health"), "eventDate", "2027-04-01").answers.startDate).toBeUndefined();
+  });
+});
+
+describe("other answers that follow", () => {
+  const answers = (...pairs: [string, string][]) => pairs.reduce((i, [id, v]) => setAnswer(i, id, v), EMPTY);
+  it("guesses from the reason, the duty date and the contact preference", () => {
+    expect(answers(["reason", "placement"]).answers.foreseeable).toBe("planned");
+    expect(answers(["reason", "exigency"], ["dutyDate", "2027-03-01"]).answers.startDate).toBe("2027-03-01");
+    const email = answers(["contactPref", "email"]);
+    expect([email.answers.noticeDelivery, email.sources.noticeDelivery]).toEqual(["email", "assumed"]);
+    expect(setAnswer(email, "contactPref", "phone").answers.noticeDelivery).toBeUndefined();
+    expect(answers(["noticeDelivery", "mail"], ["contactPref", "email"]).answers.noticeDelivery).toBe("mail");
+  });
+  it("doesn’t ask about earlier service once there are 12 months", () => {
+    const asked = (hired: string, start: string) => applicable({ hireDate: hired, startDate: start }).some((q) => q.id === "priorService");
+    expect(asked("2024-01-01", "2027-01-12")).toBe(false);
+    expect(asked("2026-06-01", "2027-01-12")).toBe(true);
+    // Short of 12 months today, but not by the time the leave starts.
+    expect(asked("2026-01-01", "2027-01-12")).toBe(false);
+  });
+  it("only suggests from the record, without filling in", () => {
+    const signedIn = withRecord(EMPTY, TODAY);
+    expect(signedIn.answers.usedWeeks).toBeUndefined();
+    expect([recordSuggestion(signedIn, "usedWeeks"), recordSuggestion(signedIn, "flightCrew")]).toEqual(["0", "no"]);
+    expect(recordSuggestion(setAnswer(signedIn, "usedWeeks", "2"), "usedWeeks")).toBeUndefined();
+    expect(recordSuggestion(EMPTY, "usedWeeks")).toBeUndefined();
   });
 });

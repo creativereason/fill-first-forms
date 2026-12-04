@@ -4,7 +4,7 @@ import { EXPLAIN, isHelpRequest } from "../lib/explain";
 import { extract } from "../lib/extract";
 import { askAssistant, type Assistant } from "../lib/useAssistant";
 import { applicable, display, problem } from "../lib/questions";
-import { applyDescription, isSettled, nextQuestion, progress, setAnswer, startFollowsEvent, type Intake } from "../lib/intake";
+import { applyDescription, guessedFrom, isSettled, nextQuestion, progress, recordSuggestion, setAnswer, type Intake } from "../lib/intake";
 import type { Question } from "../lib/types";
 import { isAgreement, readReply, readText } from "../lib/reply";
 import { todayIso } from "../lib/dates";
@@ -225,7 +225,8 @@ export function Conversation({
     const help = isHelpRequest(words);
     if (asking && !help) {
       const agreed = intake.sources[asking.id] === "assumed" && isAgreement(words) && !asking.options?.some((o) => o.value === "yes");
-      const direct = agreed ? intake.answers[asking.id] : readReply(asking, words, todayIso());
+      const offered = isAgreement(words) && !asking.options?.some((o) => o.value === "yes") ? recordSuggestion(intake, asking.id) : undefined;
+      const direct = agreed ? intake.answers[asking.id] : (offered ?? readReply(asking, words, todayIso()));
       const wrong = problem(asking, direct, intake.answers);
       if (wrong) return turn({ ...chat, thread: said(chat, { text: words, filled: [], reply: wrong }) }, editing);
       if (direct !== undefined) return answer(asking, direct);
@@ -245,6 +246,7 @@ export function Conversation({
   }
 
   const guess = current && intake.sources[current.id] === "assumed" && !problem(current, intake.answers[current.id], intake.answers);
+  const suggested = current && recordSuggestion(intake, current.id);
   const revisiting = current && isSettled(intake, current);
 
   return (
@@ -337,8 +339,14 @@ export function Conversation({
                 {guess && (
                   <p className="mt-2.5 flex flex-wrap items-center gap-2 text-sm">
                     <SourceTag source="assumed" />
-                    <span>{current.id === "startDate" && startFollowsEvent(intake) ? "Taken from your birth or placement date:" : "We read"} <strong>{display(current, intake.answers[current.id])}</strong>.</span>
+                    <span>{guessedFrom(intake, current.id) ? `Taken from ${guessedFrom(intake, current.id)}:` : "We read"} <strong>{display(current, intake.answers[current.id])}</strong>.</span>
                     <button type="button" className="btn-primary !h-8" onClick={() => answer(current, intake.answers[current.id])}>Yes, that’s right</button>
+                  </p>
+                )}
+                {suggested && (
+                  <p className="mt-2.5 flex flex-wrap items-center gap-2 text-sm">
+                    <span>Your record suggests <strong>{display(current, suggested)}</strong>.</span>
+                    <button type="button" className="btn-primary !h-8" onClick={() => answer(current, suggested)}>Yes, that’s right</button>
                   </p>
                 )}
                 <div className="mt-3">

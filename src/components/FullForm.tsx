@@ -1,5 +1,5 @@
 import { applicable, display, problem } from "../lib/questions";
-import { confirmAll, isSettled, setAnswer, type Intake } from "../lib/intake";
+import { confirmAll, isSettled, recordSuggestion, setAnswer, type Intake } from "../lib/intake";
 import { SECTIONS } from "../lib/types";
 import { Field } from "./Control";
 import { Outcome } from "./Outcome";
@@ -53,6 +53,11 @@ export function FullForm({ intake, filled, onChange, step, onStep, onSend }: { i
                       <Field question={q} answers={intake.answers} onChange={(v) => onChange(setAnswer(intake, q.id, v))} />
                       <div className="flex min-h-6 items-center gap-2">
                         <SourceTag source={intake.sources[q.id]} />
+                        {recordSuggestion(intake, q.id) && (
+                          <button type="button" className="link text-[13px]" onClick={() => onChange(setAnswer(intake, q.id, recordSuggestion(intake, q.id)!))}>
+                            Use your record’s suggestion: {display(q, recordSuggestion(intake, q.id)!)}
+                          </button>
+                        )}
                         {intake.sources[q.id] === "assumed" && <button type="button" className="link text-[13px]" onClick={() => onChange(setAnswer(intake, q.id, intake.answers[q.id]))}>Confirm</button>}
                       </div>
                     </div>
