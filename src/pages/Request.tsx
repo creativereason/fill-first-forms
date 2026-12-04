@@ -94,7 +94,7 @@ export function Request({ assistant }: { assistant: Assistant | null }) {
     <>
       <section className="pt-5 pb-4">
         <p className="border-border mb-4 border-b pb-3 text-[13px] leading-relaxed">
-          I built this to try an idea I call Fill-First Forms. A form shouldn’t ask for your hire date when your employer already has it.{" "}
+          I built this to try an idea I call Fill-First Forms. A form shouldn’t ask you for anything it already knows.{" "}
           <a href="#/why" className="link whitespace-nowrap">Why does this exist? →</a>
         </p>
         <p className="eyebrow">Concept demo · Family and Medical Leave Act</p>
