@@ -1,4 +1,5 @@
 import { daysBetween, pretty, todayIso } from "./dates.js";
+import { isPhone } from "./phone.js";
 import type { Answers, Option, Question } from "./types.js";
 
 const YES_NO: Option[] = [
@@ -101,7 +102,7 @@ export const QUESTIONS: Question[] = [
 
   // Contact
   { id: "personalEmail", section: "contact", label: "Personal email", ask: "What personal email should we use while you’re away?", kind: "email" },
-  { id: "phone", section: "contact", label: "Phone", ask: "What’s the best phone number?", kind: "tel" },
+  { id: "phone", section: "contact", label: "Phone", ask: "What’s the best phone number?", kind: "tel", help: "A 10-digit US number." },
   { id: "contactPref", section: "contact", label: "Preferred contact", ask: "How should HR contact you?", kind: "choice", options: [{ value: "email", label: "Email" }, { value: "phone", label: "Phone" }, { value: "text", label: "Text message" }] },
   { id: "noticeDelivery", section: "contact", label: "How to receive notices", ask: "How should HR send you the official leave letters?", kind: "choice", options: [{ value: "email", label: "By email" }, { value: "mail", label: "By mail to my address on file" }], cite: "825.300" },
 ];
@@ -117,6 +118,7 @@ export const earliest = (q: Question, a: Answers) => (q.id === "endDate" ? a.sta
 
 /** Why a value doesn't fit with the other answers, if it doesn't. */
 export function problem(q: Question, value: string | undefined, a: Answers) {
+  if (q.kind === "tel" && value && !isPhone(value)) return "Enter a 10-digit US number, like (555) 555-0100.";
   const min = earliest(q, a);
   return min && value && value < min ? `Choose ${pretty(min)} or later. That’s when your leave starts.` : undefined;
 }

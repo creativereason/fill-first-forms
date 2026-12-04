@@ -5,6 +5,7 @@
  */
 import { applicable, problem, question } from "./questions.js";
 import { setAnswer, type Intake } from "./intake.js";
+import { formatPhone } from "./phone.js";
 import type { Answers, Question, SectionId } from "./types.js";
 
 export const MAX_MESSAGE = 600;
@@ -65,9 +66,10 @@ export function applySuggestions(intake: Intake, suggestions: Suggestion[]) {
       if (!applicable(next.answers).includes(q)) return true;
       if (problem(q, s.value, next.answers)) return false;
       const known = next.sources[s.id];
+      const value = q.kind === "tel" ? formatPhone(s.value) : s.value;
       const protectedAnswer = s.source === "assumed" && (known === "you" || known === "record" || known === "said");
-      if (!protectedAnswer && next.answers[s.id] !== s.value) {
-        next = setAnswer(next, s.id, s.value, s.source);
+      if (!protectedAnswer && next.answers[s.id] !== value) {
+        next = setAnswer(next, s.id, value, s.source);
         filled.push(s.id);
       }
       return false;

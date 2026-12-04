@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { formatPhone } from "../lib/phone";
 import { earliest, problem } from "../lib/questions";
 import type { Answers, Question } from "../lib/types";
 
@@ -12,11 +13,21 @@ export const NOT_MINE = { autoComplete: "off", "data-1p-ignore": true, "data-lpi
 
 const fillHints = (q: Question) => ({ name: q.id, ...(OWN_DETAILS[q.id] ? { autoComplete: OWN_DETAILS[q.id] } : NOT_MINE) });
 
+/** Formats a phone number as it's typed. Edits in the middle are left alone until the field is left, so the cursor stays put. */
+const typedValue = (q: Question, el: HTMLInputElement) => (q.kind === "tel" && el.selectionStart === el.value.length ? formatPhone(el.value) : el.value);
+
+/** A half-typed phone number isn't a mistake yet, so say so only once the field has been left. */
+function useProblem(q: Question, value: string, answers: Answers) {
+  const [typing, setTyping] = useState(false);
+  const wrong = problem(q, value, answers);
+  return { wrong, shown: q.kind === "tel" && typing ? undefined : wrong, setTyping };
+}
+
 /** One question, answered one at a time. Choices submit on click. */
 export function AnswerOne({ question, answers, onAnswer }: { question: Question; answers: Answers; onAnswer: (v: string) => void }) {
   const initial = answers[question.id] ?? "";
   const [draft, setDraft] = useState(initial);
-  const wrong = problem(question, draft, answers);
+  const { wrong, shown, setTyping } = useProblem(question, draft, answers);
   if (question.kind === "choice") {
     return (
       <div className="flex flex-wrap gap-2">
@@ -29,12 +40,12 @@ export function AnswerOne({ question, answers, onAnswer }: { question: Question;
     );
   }
   return (
-    <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); if (draft.trim() && !wrong) onAnswer(draft.trim()); }}>
-      <input {...fillHints(question)} autoFocus={false} aria-label={question.ask} className="input max-w-xs" type={inputType[question.kind]} min={question.kind === "number" ? 0 : earliest(question, answers)} aria-invalid={Boolean(wrong)} aria-describedby={wrong ? `wrong-${question.id}` : undefined} value={draft} onChange={(e) => setDraft(e.target.value)} />
+    <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); setTyping(false); if (draft.trim() && !wrong) onAnswer(question.kind === "tel" ? formatPhone(draft) : draft.trim()); }}>
+      <input {...fillHints(question)} autoFocus={false} aria-label={question.ask} className="input max-w-xs" type={inputType[question.kind]} min={question.kind === "number" ? 0 : earliest(question, answers)} aria-invalid={Boolean(shown)} aria-describedby={shown ? `wrong-${question.id}` : undefined} value={draft} onChange={(e) => { setTyping(true); setDraft(typedValue(question, e.target)); }} onBlur={() => { setTyping(false); if (question.kind === "tel") setDraft(formatPhone(draft)); }} />
       <button type="submit" className="btn-primary" disabled={!draft.trim() || Boolean(wrong)}>
         {initial && draft === initial ? "Keep" : "Save"}
       </button>
-      {wrong && <p id={`wrong-${question.id}`} role="alert" className="text-destructive w-full text-[13px]">{wrong}</p>}
+      {shown && <p id={`wrong-${question.id}`} role="alert" className="text-destructive w-full text-[13px]">{shown}</p>}
     </form>
   );
 }
@@ -43,7 +54,7 @@ export function AnswerOne({ question, answers, onAnswer }: { question: Question;
 export function Field({ question, answers, onChange }: { question: Question; answers: Answers; onChange: (v: string) => void }) {
   const id = `f-${question.id}`;
   const value = answers[question.id] ?? "";
-  const wrong = problem(question, value, answers);
+  const { shown, setTyping } = useProblem(question, value, answers);
   return (
     <>
       {question.kind === "choice" ? (
@@ -54,9 +65,9 @@ export function Field({ question, answers, onChange }: { question: Question; ans
           ))}
         </select>
       ) : (
-        <input {...fillHints(question)} id={id} className="input" type={inputType[question.kind]} min={question.kind === "number" ? 0 : earliest(question, answers)} aria-invalid={Boolean(wrong)} aria-describedby={wrong ? `wrong-${id}` : undefined} value={value} onChange={(e) => onChange(e.target.value)} />
+        <input {...fillHints(question)} id={id} className="input" type={inputType[question.kind]} min={question.kind === "number" ? 0 : earliest(question, answers)} aria-invalid={Boolean(shown)} aria-describedby={shown ? `wrong-${id}` : undefined} value={value} onChange={(e) => { setTyping(true); onChange(typedValue(question, e.target)); }} onBlur={() => { setTyping(false); if (question.kind === "tel" && value) onChange(formatPhone(value)); }} />
       )}
-      {wrong && <p id={`wrong-${id}`} role="alert" className="text-destructive text-[13px]">{wrong}</p>}
+      {shown && <p id={`wrong-${id}`} role="alert" className="text-destructive text-[13px]">{shown}</p>}
     </>
   );
 }

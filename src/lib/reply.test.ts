@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { formatPhone } from "./phone";
 import { question } from "./questions";
 import { isAgreement, readReply, readText } from "./reply";
 
@@ -29,7 +30,10 @@ describe("typing an answer to the question on screen", () => {
   });
   it("checks email and phone, and takes short text", () => {
     expect(read("personalEmail", "j@example.com")).toBe("j@example.com");
-    expect(read("phone", "555-0100")).toBe("555-0100");
+    for (const typed of ["5555550100", "555.555.0100", "+1 555 555 0100", "(555) 555-0100"]) expect(read("phone", typed)).toBe("(555) 555-0100");
+    expect(read("phone", "555-0100")).toBeUndefined();
+    expect(read("phone", "25555550100")).toBeUndefined();
+    expect(["555", "5555", "5555550"].map(formatPhone)).toEqual(["555", "(555) 5", "(555) 555-0"]);
     expect(readText(question("manager")!, "Sam Rivera")).toBe("Sam Rivera");
     expect(readText(question("workState")!, "il")).toBe("IL");
     expect(readText(question("manager")!, "why do you ask?")).toBeUndefined();

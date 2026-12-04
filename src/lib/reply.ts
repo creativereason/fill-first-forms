@@ -1,4 +1,5 @@
 import { parse, toIso } from "./dates";
+import { formatPhone, isPhone } from "./phone";
 import type { Question } from "./types";
 
 /**
@@ -14,7 +15,7 @@ export function readReply(q: Question, input: string, today: string): string | u
   if (q.kind === "date") return date(q, low, today);
   if (q.kind === "choice") return choice(q, low);
   if (q.kind === "email") return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text) ? text : undefined;
-  if (q.kind === "tel") return /^[\d\s()+.-]+$/.test(text) && text.replace(/\D/g, "").length >= 7 ? text : undefined;
+  if (q.kind === "tel") return isPhone(text) ? formatPhone(text) : undefined;
   return undefined;
 }
 

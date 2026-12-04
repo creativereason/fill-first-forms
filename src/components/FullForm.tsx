@@ -102,7 +102,7 @@ export function FullForm({ intake, filled, onChange, step, onStep, onSend }: { i
           ) : (
             <>
               <button type="button" className="btn-primary" disabled={!canSend} onClick={onSend}>Send to HR (demo)</button>
-              {!canSend && <p className="text-muted-foreground text-[13px]">Needs your name, a reason, a start date, dates in order, and no unchecked guesses.</p>}
+              {!canSend && <p className="text-muted-foreground text-[13px]">Needs your name, a reason, a start date, no unchecked guesses, and no fields marked wrong.</p>}
             </>
           )}
         </div>
