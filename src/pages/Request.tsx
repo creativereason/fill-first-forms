@@ -92,8 +92,8 @@ export function Request({ assistant }: { assistant: Assistant | null }) {
 
   return (
     <>
-      <section className="pt-8 pb-6">
-        <p className="bg-muted/50 mb-6 rounded-lg border px-4 py-3 text-sm">
+      <section className="pt-5 pb-4">
+        <p className="border-border mb-4 border-b pb-3 text-[13px] leading-relaxed">
           I built this to show Fill-First Forms: a modern way to collect information that fills in what it can and asks only for the rest.{" "}
           <a href="#/why" className="link whitespace-nowrap">Why does this exist? →</a>
         </p>

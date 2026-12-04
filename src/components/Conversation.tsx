@@ -250,7 +250,7 @@ export function Conversation({
   const revisiting = current && isSettled(intake, current);
 
   return (
-    <section id="questions" ref={pane} aria-label="Guided questions" className={`bg-card scroll-m-4 flex flex-col overflow-hidden rounded-xl border shadow-md ${collapsed ? "" : "h-[min(40rem,calc(100dvh-2rem))] min-h-[32rem]"}`}>
+    <section id="questions" ref={pane} aria-label="Guided questions" className={`bg-card scroll-m-4 flex flex-col overflow-hidden rounded-xl border shadow-md ${collapsed ? "" : "h-[min(40rem,calc(100dvh-2rem))] sm:h-[min(37rem,calc(100dvh-2rem))] min-h-[32rem]"}`}>
       <header className="border-b px-4 py-3 sm:px-5">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm">
           <p>
