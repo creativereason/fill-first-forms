@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { acknowledge } from "../lib/acknowledge";
 import { MAX_MESSAGE, applySuggestions, shareable } from "../lib/assist";
 import { EXPLAIN, isHelpRequest } from "../lib/explain";
 import { extract } from "../lib/extract";
@@ -185,7 +186,10 @@ export function Conversation({
   /** The built-in reading: pattern rules, all in the page. */
   function byRules(base: Chat, words: string, asking: Question | undefined, note?: string) {
     const result = applyDescription(base.intake, words);
-    const reply = note && `${note} ${result.filled.length ? `I filled in ${result.filled.length} using the built-in rules.` : "The questions still work as usual."}`;
+    const kind = acknowledge(words, result.filled.includes("reason") ? result.intake.answers.reason : undefined);
+    const outcome = note && `${note} ${result.filled.length ? `I filled in ${result.filled.length} using the built-in rules.` : "The questions still work as usual."}`;
+    const rest = outcome ?? (result.filled.length ? undefined : kind && "Answer in the panel below, or say more when you’re ready.");
+    const reply = [kind, rest].filter(Boolean).join(" ") || undefined;
     return { ...base, started: true, intake: result.intake, thread: said(base, { text: words, filled: result.filled, asked: asking?.label, reply }) };
   }
 

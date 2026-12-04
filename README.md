@@ -23,6 +23,7 @@ isn't legal advice. Use made-up details.
 - **One question at a time**, with a running "17 of 31 questions answered".
 - **One box, two uses.** A typed reply answers the question on screen; anything else is read as a description that may fill several.
 - **Guesses are labelled** and must be checked before sending. Some follow from other answers: a birth date offers a start date, and email contact offers email for letters. Weeks already used and flight crew status are suggested from the record, to accept or change. Questions that can’t matter aren’t asked.
+- **A human reply.** News of a new baby or an adoption gets “Congratulations!” A sick parent gets “I’m sorry to hear that.” The lines are written ahead of time, and the optional assistant is asked to do the same.
 - **One pane** holds the guided flow, with a Back button, while the form underneath fills in. **Skip to the form** at any point; both views edit the same answers.
 - **Eligibility tests, forms and deadlines** worked out by fixed rules, each
   citing 29 CFR Part 825.

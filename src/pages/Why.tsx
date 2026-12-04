@@ -44,7 +44,7 @@ export function Why() {
 
       <h2 className="mt-10 text-2xl font-semibold">What to try</h2>
       <p className="text-muted-foreground mt-3">Pick the example about a mom’s surgery. The sample employee record has already answered ten questions, and that one sentence answers several more. I mark every guess so you can check it. If you’d rather see the whole form, scroll down and your answers will be there.</p>
-      <p className="text-muted-foreground mt-4">AI can read what you type and explain a question. It never decides who qualifies. Fixed rules run the eligibility tests, and a person in HR makes the call.</p>
+      <p className="text-muted-foreground mt-4">AI can read what you type and explain a question. When you want to chat, it has the context to answer in a way that fits. It never decides who qualifies. Fixed rules run the eligibility tests, and a person in HR makes the call.</p>
 
       <h2 className="mt-10 text-2xl font-semibold">Why family and medical leave</h2>
       <p className="text-muted-foreground mt-3">The rules are public and they’re complicated. Which paperwork you need depends on why you’re taking leave, and many people have to sort that out during a very hard week.</p>
